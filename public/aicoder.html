@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Coder — Offline Code Explainer, Debugger &amp; Generator</title>
+
+    <!-- ── Primary SEO ──────────────────────────────────────── -->
+    <meta name="description" content="AI Coder is a free, fully offline AI programming assistant. Explain code, find and fix bugs, generate functions, refactor, optimize, write unit tests and docstrings, or convert between languages — powered by Qwen2.5-Coder running privately in your browser with no data sent to any server.">
+    <meta name="keywords" content="AI code assistant, offline AI coding, local LLM, WebLLM, Qwen2.5-Coder, code explainer, bug fixer, code generator, refactoring tool, unit test generator, JavaScript, TypeScript, Python, free AI tool, no signup, private AI, browser AI">
+    <meta name="author" content="Willyci">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0b0d14">
+    <link rel="canonical" href="https://willyci.github.io/upload_dicom/aicoder.html">
+
+    <!-- ── Open Graph (Facebook / LinkedIn / Discord) ──────── -->
+    <meta property="og:type"        content="website">
+    <meta property="og:site_name"   content="AI Coder">
+    <meta property="og:locale"      content="en_US">
+    <meta property="og:title"       content="AI Coder — Free Offline AI Programming Assistant">
+    <meta property="og:description" content="Explain, debug, refactor, test and generate code with a code-specialist AI that runs entirely in your browser. No login. No API key. No cloud.">
+    <meta property="og:url"         content="https://willyci.github.io/upload_dicom/aicoder.html">
+
+    <!-- ── Twitter / X Card ────────────────────────────────── -->
+    <meta name="twitter:card"        content="summary_large_image">
+    <meta name="twitter:title"       content="AI Coder — Free Offline AI Programming Assistant">
+    <meta name="twitter:description" content="Explain, debug, refactor and generate code privately with a local code model running entirely in your browser.">
+    <meta name="twitter:creator"     content="@willyci">
+
+    <!-- ── Mobile / PWA hints ──────────────────────────────── -->
+    <meta name="apple-mobile-web-app-capable"          content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title"            content="AI Coder">
+    <meta name="mobile-web-app-capable"                content="yes">
+
+    <!-- ── Structured Data (JSON-LD) ───────────────────────── -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "AI Coder",
+      "description": "A free, fully offline AI programming assistant that explains code, fixes bugs, generates functions, refactors, writes unit tests and converts between languages — all running privately in the browser.",
+      "url": "https://willyci.github.io/upload_dicom/aicoder.html",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any (runs in modern browsers)",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "featureList": [
+        "Offline AI — no internet required after first load",
+        "Code-specialist models (Qwen2.5-Coder 0.5B / 1.5B / 3B / 7B, Phi-4 Mini, DeepSeek-R1)",
+        "Three one-click modes: Create code from a description, Fix code with your problem description, Explain code",
+        "Refactor, Optimize, Unit tests, Docstrings, Inline comments, Find bugs, Simplify",
+        "Convert code between languages",
+        "Syntax-highlighted output with per-block copy",
+        "Voice dictation for describing what to build",
+        "100% private — no code leaves the device"
+      ],
+      "browserRequirements": "Requires Chrome 113+ or Edge 113+ with WebGPU support"
+    }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* ── Design Tokens ────────────────────────────────── */
+        :root {
+            --bg:           #0b0d14;
+            --surface:      #13161f;
+            --surface2:     #1a1e2e;
+            --code-bg:      #10131c;
+            --border:       rgba(120,200,255,0.12);
+            --border-active:rgba(90,220,220,0.45);
+            --accent:       #2dd4bf;
+            --accent2:      #4f8cff;
+            --accent-grad:  linear-gradient(135deg, #2dd4bf 0%, #4f8cff 100%);
+            --danger:       #ff5f6d;
+            --success:      #3dd68c;
+            --text:         #e6eaf7;
+            --text-muted:   #6b748f;
+            --text-dim:     #9aa3bf;
+            --radius:       14px;
+            --radius-lg:    20px;
+            --shadow:       0 8px 32px rgba(0,0,0,0.5);
+            --mono:         'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Courier New', monospace;
+
+            /* syntax */
+            --syn-kw:  #ff7ab6;
+            --syn-str: #9ece6a;
+            --syn-num: #f7c66a;
+            --syn-com: #5a6484;
+            --syn-fn:  #6cb6ff;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Header ─────────────────────────────────────── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 32px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(11,13,20,0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: relative;
+            z-index: 10;
+            flex-shrink: 0;
+            gap: 16px;
+        }
+
+        .logo { display: flex; align-items: center; gap: 12px; }
+
+        .logo-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            background: var(--accent-grad);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 16px rgba(45,212,191,0.35);
+        }
+
+        .logo h1 {
+            font-size: 1.1rem; font-weight: 700;
+            background: var(--accent-grad);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .logo p { font-size: 0.72rem; color: var(--text-muted); margin-top: 1px; }
+
+        /* ── Selects ─────────────────────────────────────── */
+        select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 12px;
+            color: var(--text-dim);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        select:hover, select:focus { border-color: var(--border-active); }
+        select option           { background: #1a1e2e; }
+        select option:disabled  { color: #4a5170; }
+
+        #status-pill {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 7px 16px;
+            font-size: 0.8rem; color: var(--text-dim);
+            transition: all 0.3s;
+            max-width: 320px;
+        }
+
+        #status-pill .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--text-muted);
+            transition: background 0.4s; flex-shrink: 0;
+        }
+
+        #status-pill.loading .dot  { background: #f5a623; animation: pulse-dot 1.2s ease-in-out infinite; }
+        #status-pill.ready   .dot  { background: var(--success); }
+        #status-pill.typing  .dot  { background: var(--accent); animation: pulse-dot 0.7s ease-in-out infinite; }
+        #status-pill.error   .dot  { background: var(--danger); }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.4; transform: scale(0.7); }
+        }
+
+        /* ── Progress bar ────────────────────────────────── */
+        #progress-wrap { height: 3px; background: var(--surface2); flex-shrink: 0; display: none; }
+        #progress-fill { height: 100%; width: 0%; background: var(--accent-grad); transition: width 0.15s ease; }
+
+        /* ── Main split layout ───────────────────────────── */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+        }
+
+        .panel { display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .panel:first-child { border-right: 1px solid var(--border); }
+
+        .panel-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 20px;
+            min-height: 57px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0; gap: 10px;
+        }
+
+        .panel-label {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 0.78rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        .panel-label span.badge {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 6px; padding: 2px 8px; font-size: 0.65rem;
+        }
+
+        /* ── Mode toggle ─────────────────────────────────── */
+        .mode-toggle {
+            display: flex;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .mode-toggle button {
+            background: none; border: none; cursor: pointer;
+            padding: 5px 12px; border-radius: 6px;
+            font-family: 'Inter', sans-serif; font-size: 0.76rem; font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.18s;
+            white-space: nowrap;
+        }
+
+        .mode-toggle button.active { background: var(--accent-grad); color: #06131a; font-weight: 600; }
+        .mode-toggle button:not(.active):hover { color: var(--text); }
+
+        /* ── Code textarea ───────────────────────────────── */
+        #code-input {
+            flex: 1; resize: none; background: transparent;
+            border: none; outline: none;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 0.85rem; line-height: 1.65;
+            padding: 18px 22px; overflow: auto;
+            white-space: pre; tab-size: 2;
+        }
+
+        #code-input::placeholder { color: var(--text-muted); font-family: 'Inter', sans-serif; white-space: pre-wrap; }
+
+        /* ── Instruction field (Create / Fix) ────────────── */
+        #instruction-field {
+            display: none;
+            flex-direction: column;
+            flex-shrink: 0;
+            border-bottom: 1px solid var(--border);
+            background: rgba(45,212,191,0.03);
+        }
+
+        #instruction-field.visible { display: flex; }
+        #instruction-field.grow    { flex: 1; border-bottom: none; }
+
+        .field-label {
+            display: flex; align-items: center; gap: 7px;
+            padding: 9px 22px 0;
+            font-size: 0.68rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--accent);
+        }
+
+        .field-label .opt {
+            text-transform: none; letter-spacing: 0; font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        #instruction-input {
+            resize: none; background: transparent; border: none; outline: none;
+            color: var(--text);
+            font-family: 'Inter', system-ui, sans-serif;
+            font-size: 0.9rem; line-height: 1.65;
+            padding: 8px 22px 16px; overflow-y: auto;
+            min-height: 92px;
+        }
+
+        #instruction-field.grow #instruction-input { flex: 1; min-height: 0; }
+        #instruction-input::placeholder { color: var(--text-muted); white-space: pre-wrap; }
+
+        #code-field-label {
+            display: none;
+            padding: 10px 22px 0;
+            font-size: 0.68rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        #code-field-label.visible { display: block; }
+        #code-input.hidden        { display: none; }
+
+        /* ── Input toolbar ───────────────────────────────── */
+        .input-toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            gap: 10px; flex-shrink: 0; flex-wrap: wrap;
+        }
+
+        .toolbar-left  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .toolbar-right { display: flex; align-items: center; gap: 8px; }
+
+        #voice-btn {
+            display: flex; align-items: center; gap: 6px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 7px 13px;
+            color: var(--text-dim);
+            font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 500;
+            cursor: pointer; transition: all 0.2s; user-select: none;
+        }
+
+        #voice-btn:hover { border-color: var(--border-active); color: var(--text); }
+
+        #voice-btn.recording {
+            background: rgba(255,95,109,0.12);
+            border-color: var(--danger);
+            color: var(--danger);
+            animation: glow-danger 1.5s ease-in-out infinite;
+        }
+
+        @keyframes glow-danger {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255,95,109,0); }
+            50%       { box-shadow: 0 0 0 6px rgba(255,95,109,0.2); }
+        }
+
+        .key-hint { font-size: 0.7rem; color: var(--text-muted); }
+
+        kbd {
+            display: inline-block; background: var(--surface2);
+            border: 1px solid var(--border); border-radius: 5px;
+            padding: 1px 6px; font-family: var(--mono); font-size: 0.68rem; color: var(--text-dim);
+        }
+
+        .btn-ghost {
+            background: transparent; border: 1px solid var(--border); border-radius: 8px;
+            padding: 7px 12px; color: var(--text-muted);
+            font-family: 'Inter', sans-serif; font-size: 0.76rem;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap;
+        }
+
+        .btn-ghost:hover           { border-color: var(--border-active); color: var(--text); }
+        .btn-ghost.danger:hover    { border-color: var(--danger); color: var(--danger); }
+
+        #run-btn {
+            background: var(--accent-grad); border: none; border-radius: 10px;
+            padding: 9px 20px; color: #06131a;
+            font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 700;
+            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+            box-shadow: 0 4px 16px rgba(45,212,191,0.3);
+            white-space: nowrap;
+        }
+
+        #run-btn:hover:not(:disabled)  { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(45,212,191,0.45); }
+        #run-btn:active:not(:disabled) { transform: translateY(0); }
+        #run-btn:disabled              { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        #stop-btn {
+            display: none;
+            align-items: center; gap: 6px;
+            background: rgba(255,95,109,0.12); border: 1px solid var(--danger);
+            border-radius: 10px; padding: 9px 20px; color: var(--danger);
+            font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+        }
+        #stop-btn:hover { background: rgba(255,95,109,0.22); }
+
+        /* ── Output panel ────────────────────────────────── */
+        #output-area {
+            flex: 1; overflow-y: auto; padding: 20px 22px;
+            font-size: 0.9rem; line-height: 1.7;
+            color: var(--text); word-break: break-word;
+        }
+
+        #output-area.empty {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: var(--text-muted); gap: 12px;
+        }
+
+        .empty-icon { font-size: 48px; opacity: 0.25; }
+        .empty-msg  { font-size: 0.85rem; text-align: center; max-width: 280px; line-height: 1.5; }
+
+        /* markdown-ish output */
+        .md-p     { white-space: pre-wrap; margin: 0 0 10px; }
+        .md-p:last-child { margin-bottom: 0; }
+        .md-h     { font-size: 0.92rem; font-weight: 700; color: var(--text); margin: 14px 0 6px; }
+        .md-p code, .md-h code {
+            font-family: var(--mono); font-size: 0.82em;
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 5px; padding: 1px 5px; color: var(--accent);
+        }
+        .md-p strong { color: #fff; font-weight: 600; }
+
+        .think-block {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.02);
+            margin: 0 0 12px;
+            overflow: hidden;
+        }
+        .think-block summary {
+            cursor: pointer;
+            padding: 7px 12px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            user-select: none;
+            list-style: none;
+        }
+        .think-block summary::-webkit-details-marker { display: none; }
+        .think-block summary::before { content: '▸ '; display: inline-block; transition: transform 0.15s; }
+        .think-block[open] summary::before { content: '▾ '; }
+        .think-body {
+            padding: 0 12px 10px;
+            font-size: 0.8rem;
+            line-height: 1.55;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+        }
+
+        .code-block {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--code-bg);
+            margin: 12px 0;
+            overflow: hidden;
+        }
+
+        .code-block-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 6px 10px 6px 12px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255,255,255,0.02);
+        }
+
+        .code-lang {
+            font-family: var(--mono); font-size: 0.66rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted);
+        }
+
+        .code-actions { display: flex; gap: 4px; }
+
+        .code-btn {
+            background: transparent; border: 1px solid transparent; border-radius: 6px;
+            padding: 3px 8px; color: var(--text-muted);
+            font-family: 'Inter', sans-serif; font-size: 0.68rem;
+            cursor: pointer; transition: all 0.15s; white-space: nowrap;
+        }
+        .code-btn:hover  { border-color: var(--border); color: var(--text); }
+        .code-btn.done   { color: var(--success); border-color: rgba(61,214,140,0.4); }
+
+        .code-block pre {
+            margin: 0; padding: 12px 14px; overflow-x: auto;
+            font-family: var(--mono); font-size: 0.8rem; line-height: 1.6;
+            tab-size: 2;
+        }
+        .code-block code { font-family: var(--mono); white-space: pre; }
+
+        .c-kw  { color: var(--syn-kw); }
+        .c-str { color: var(--syn-str); }
+        .c-num { color: var(--syn-num); }
+        .c-com { color: var(--syn-com); font-style: italic; }
+        .c-fn  { color: var(--syn-fn); }
+
+        .stream-cursor::after { content: '▍'; animation: blink 0.8s step-end infinite; color: var(--accent); }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .output-toolbar {
+            display: flex; align-items: center; justify-content: flex-end;
+            padding: 10px 16px; border-bottom: 1px solid var(--border);
+            background: var(--surface); gap: 8px; flex-shrink: 0;
+        }
+
+        /* ── Action bar (lives in INPUT panel) ───────────── */
+        .action-bar {
+            display: none;
+            align-items: center; gap: 6px; flex-wrap: wrap;
+            padding: 10px 14px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .action-bar.visible { display: flex; }
+
+        .action-bar-label {
+            font-size: 0.66rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.07em; color: var(--text-muted);
+            white-space: nowrap; margin-right: 2px;
+        }
+
+        .action-btn {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 8px; padding: 5px 10px;
+            color: var(--text-dim);
+            font-family: 'Inter', sans-serif; font-size: 0.74rem; font-weight: 500;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap;
+        }
+
+        .action-btn:hover:not(:disabled) { border-color: var(--border-active); color: var(--text); transform: translateY(-1px); }
+        .action-btn:disabled             { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+        .convert-group { display: flex; align-items: center; gap: 4px; }
+        .convert-group select { padding: 4px 7px; font-size: 0.72rem; border-radius: 7px; }
+
+        #copy-btn {
+            display: flex; align-items: center; gap: 6px;
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 8px; padding: 7px 14px; color: var(--text-dim);
+            font-family: 'Inter', sans-serif; font-size: 0.78rem;
+            cursor: pointer; transition: all 0.2s;
+        }
+
+        #copy-btn:hover:not(:disabled) { border-color: var(--border-active); color: var(--text); }
+        #copy-btn:disabled             { opacity: 0.35; cursor: not-allowed; }
+        #copy-btn.copied               { border-color: var(--success); color: var(--success); }
+
+        /* ── Voice overlay ───────────────────────────────── */
+        #voice-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(11,13,20,0.82);
+            backdrop-filter: blur(6px); z-index: 100;
+            align-items: center; justify-content: center;
+            flex-direction: column; gap: 20px;
+            pointer-events: none;   /* IMPORTANT: let keyup events pass through */
+        }
+
+        #voice-overlay.active { display: flex; }
+
+        .voice-ring {
+            width: 100px; height: 100px; border-radius: 50%;
+            border: 3px solid var(--danger);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 42px;
+            animation: ring-pulse 1.2s ease-in-out infinite;
+            position: relative;
+        }
+
+        .voice-ring::before {
+            content: ''; position: absolute; inset: -10px; border-radius: 50%;
+            border: 2px solid rgba(255,95,109,0.35);
+            animation: ring-expand 1.2s ease-in-out infinite;
+        }
+
+        @keyframes ring-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,95,109,0.5); }
+            50%       { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(255,95,109,0); }
+        }
+
+        @keyframes ring-expand {
+            0%   { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+
+        .voice-label { font-size: 1rem; font-weight: 500; color: var(--danger); }
+        .voice-hint  { font-size: 0.82rem; color: var(--text-muted); }
+
+        /* ── Scrollbar ───────────────────────────────────── */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(120,200,255,0.3); }
+
+        /* ── Loading overlay ─────────────────────────────── */
+        #loading-overlay {
+            position: fixed; inset: 0; background: var(--bg); z-index: 200;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 28px; transition: opacity 0.5s, visibility 0.5s; padding: 24px;
+        }
+
+        #loading-overlay.hidden { opacity: 0; visibility: hidden; }
+
+        .loader-logo    { font-size: 56px; }
+        .loader-title   { font-size: 1.4rem; font-weight: 700; background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .loader-subtitle{ font-size: 0.85rem; color: var(--text-muted); text-align: center; max-width: 380px; line-height: 1.6; }
+
+        .loader-progress-wrap  { width: 340px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; }
+        .loader-progress-bar   { width: 100%; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+        .loader-progress-fill  { height: 100%; width: 0%; background: var(--accent-grad); transition: width 0.15s ease; }
+        .loader-status         { font-size: 0.78rem; color: var(--text-muted); text-align: center; min-height: 20px; }
+
+        .private-badge {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(61,214,140,0.08); border: 1px solid rgba(61,214,140,0.25);
+            border-radius: 999px; padding: 6px 14px;
+            font-size: 0.75rem; color: var(--success);
+        }
+
+        /* ── Responsive ──────────────────────────────────── */
+        @media (max-width: 900px) {
+            header { padding: 14px 16px; flex-wrap: wrap; }
+            .logo p { display: none; }
+        }
+
+        @media (max-width: 760px) {
+            main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+            .panel:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+            .key-hint { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+        <div class="loader-logo">💻</div>
+        <div class="loader-title">AI Coder</div>
+        <div class="loader-subtitle" id="loader-subtitle">Loading a code-specialist AI model into your browser. This is a one-time download — after that everything runs offline, on your device.</div>
+        <div class="loader-progress-wrap">
+            <div class="loader-progress-bar">
+                <div class="loader-progress-fill" id="loader-progress-fill"></div>
+            </div>
+            <div class="loader-status" id="loader-status">Initializing…</div>
+        </div>
+        <div class="private-badge">🔒 100% offline — your code never leaves this device</div>
+    </div>
+
+    <!-- Voice overlay  (pointer-events:none so keyup can still fire) -->
+    <div id="voice-overlay" role="status" aria-label="Voice recording in progress">
+        <div class="voice-ring">🎤</div>
+        <div class="voice-label">Listening…</div>
+        <div class="voice-hint">Release <kbd>Alt</kbd> — or click mic — to stop</div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">💻</div>
+            <div>
+                <h1>AI Coder</h1>
+                <p>Offline · Private · Code-specialist</p>
+            </div>
+        </div>
+        <select id="model-select" aria-label="Select AI model">
+            <optgroup label="Code specialists (recommended)">
+                <option value="Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC">Qwen2.5-Coder · 0.5B — ~400 MB (fastest)</option>
+                <option value="Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC" selected>Qwen2.5-Coder · 1.5B — ~1.1 GB (default)</option>
+                <option value="Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC">Qwen2.5-Coder · 3B — ~1.9 GB</option>
+                <option value="Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC">Qwen2.5-Coder · 7B — ~4.5 GB (best)</option>
+            </optgroup>
+            <optgroup label="General &amp; Logic (great at code)">
+                <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 · 1B — 880 MB</option>
+                <option value="Qwen3-1.7B-q4f16_1-MLC">Qwen 3 · 1.7B — 1.2 GB</option>
+                <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 · 3B — 2.0 GB</option>
+                <option value="Phi-4-mini-instruct-q4f16_1-MLC">Phi 4 Mini · 3.8B — 2.4 GB (logic &amp; coding)</option>
+                <option value="Qwen3-4B-q4f16_1-MLC">Qwen 3 · 4B — 2.6 GB</option>
+                <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC">Qwen 2.5 · 7B — 4.6 GB</option>
+                <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC">Llama 3.1 · 8B — 4.9 GB</option>
+                <option value="Qwen3-8B-q4f16_1-MLC">Qwen 3 · 8B — 5.0 GB</option>
+            </optgroup>
+            <optgroup label="Reasoning (thinks out loud)">
+                <option value="DeepSeek-R1-Distill-Qwen-1.5B-q4f16_1-MLC">DeepSeek R1 (Qwen) · 1.5B — 1.1 GB (fast reasoning)</option>
+                <option value="DeepSeek-R1-Distill-Qwen-7B-q4f16_1-MLC">DeepSeek R1 (Qwen) · 7B — 4.4 GB</option>
+                <option value="DeepSeek-R1-Distill-Llama-8B-q4f16_1-MLC">DeepSeek R1 (Llama) · 8B — 4.9 GB</option>
+            </optgroup>
+        </select>
+        <div id="status-pill" class="loading">
+            <span class="dot"></span>
+            <span id="status-text">Loading model…</span>
+        </div>
+    </header>
+
+    <!-- Thin progress bar -->
+    <div id="progress-wrap"><div id="progress-fill"></div></div>
+
+    <!-- Split panels -->
+    <main>
+
+        <!-- LEFT — Input -->
+        <section class="panel" aria-label="Code input">
+            <div class="panel-header">
+                <div class="panel-label">
+                    ⌨️ Input <span class="badge" id="input-badge">Describe</span>
+                </div>
+                <div class="mode-toggle" role="group" aria-label="Task mode">
+                    <button id="mode-create"  class="active" title="Write new code from your description">✨ Create</button>
+                    <button id="mode-fix"     title="Fix code using your description of the problem">🐞 Fix</button>
+                    <button id="mode-explain" title="Explain what the code does">🔍 Explain</button>
+                </div>
+            </div>
+
+            <div class="input-toolbar">
+                <div class="toolbar-left">
+                    <select id="lang-select" aria-label="Programming language" title="Language of your code (used for prompts and highlighting)">
+                        <option value="auto" selected>🔤 Auto-detect</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="jsx">React / JSX</option>
+                        <option value="python">Python</option>
+                        <option value="html">HTML</option>
+                        <option value="css">CSS</option>
+                        <option value="sql">SQL</option>
+                        <option value="json">JSON</option>
+                        <option value="bash">Bash / Shell</option>
+                        <option value="java">Java</option>
+                        <option value="csharp">C#</option>
+                        <option value="cpp">C / C++</option>
+                        <option value="go">Go</option>
+                        <option value="rust">Rust</option>
+                        <option value="php">PHP</option>
+                        <option value="swift">Swift</option>
+                        <option value="kotlin">Kotlin</option>
+                        <option value="ruby">Ruby</option>
+                        <option value="arduino">Arduino / C++</option>
+                    </select>
+                    <button id="voice-btn" aria-label="Click to toggle voice recording, or hold Alt key">
+                        <span>🎤</span>
+                        <span id="voice-btn-label">Click / Alt</span>
+                    </button>
+                    <span class="key-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run</span>
+                </div>
+                <div class="toolbar-right">
+                    <button id="paste-btn"  class="btn-ghost" aria-label="Paste from clipboard">📋 Paste</button>
+                    <button id="clear-btn"  class="btn-ghost danger" aria-label="Clear input">🗑️ Clear</button>
+                    <button id="run-btn" disabled aria-label="Run the selected task">✦ Explain</button>
+                    <button id="stop-btn" aria-label="Stop generation">■ Stop</button>
+                </div>
+            </div>
+
+            <!-- Instruction field — shown in Create and Fix -->
+            <div id="instruction-field" class="visible grow">
+                <label class="field-label" for="instruction-input">
+                    <span id="instruction-label">What should I build?</span>
+                    <span class="opt" id="instruction-optional"></span>
+                </label>
+                <textarea
+                    id="instruction-input"
+                    placeholder='Describe what you want — e.g.&#10;  "a debounce function with a cancel method"&#10;  "Python script that renames files by EXIF date"&#10;  "SQL query for top 10 customers by revenue this year"'
+                    aria-label="Your instructions"
+                    spellcheck="false"
+                ></textarea>
+            </div>
+
+            <div id="code-field-label">Your code</div>
+
+            <textarea
+                id="code-input"
+                class="hidden"
+                placeholder="Paste your code here."
+                aria-label="Code to process"
+                spellcheck="false"
+                autocomplete="off" autocorrect="off" autocapitalize="off"
+            ></textarea>
+
+            <!-- Extra actions — operate on the input, shown once there's code -->
+            <div class="action-bar" id="action-bar" role="group" aria-label="Additional code actions">
+                <span class="action-bar-label">Also:</span>
+                <button class="action-btn" id="btn-again"    title="Run the same task again for a different answer">🔄 Retry</button>
+                <button class="action-btn" id="btn-bugs"     title="Hunt for bugs and edge cases without rewriting">🔎 Find Bugs</button>
+                <button class="action-btn" id="btn-refactor" title="Clean up structure and naming">♻️ Refactor</button>
+                <button class="action-btn" id="btn-optimize" title="Improve performance">⚡ Optimize</button>
+                <button class="action-btn" id="btn-simplify" title="Make it shorter and simpler">🧩 Simplify</button>
+                <button class="action-btn" id="btn-tests"    title="Write unit tests">🧪 Unit Tests</button>
+                <button class="action-btn" id="btn-docs"     title="Add docstrings / JSDoc">📚 Docs</button>
+                <button class="action-btn" id="btn-comments" title="Add inline comments">💬 Comments</button>
+                <button class="action-btn" id="btn-types"    title="Add type annotations">🏷️ Add Types</button>
+                <span class="convert-group">
+                    <button class="action-btn" id="btn-convert" title="Translate the code into another language">🔤 Convert →</button>
+                    <select id="target-lang" aria-label="Target language for conversion">
+                        <option value="python">Python</option>
+                        <option value="javascript" selected>JavaScript</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="java">Java</option>
+                        <option value="csharp">C#</option>
+                        <option value="cpp">C++</option>
+                        <option value="go">Go</option>
+                        <option value="rust">Rust</option>
+                        <option value="php">PHP</option>
+                        <option value="swift">Swift</option>
+                        <option value="kotlin">Kotlin</option>
+                        <option value="ruby">Ruby</option>
+                        <option value="sql">SQL</option>
+                        <option value="bash">Bash</option>
+                    </select>
+                </span>
+            </div>
+        </section>
+
+        <!-- RIGHT — Output -->
+        <section class="panel" aria-label="AI code output">
+            <div class="panel-header">
+                <div class="panel-label">
+                    ✨ AI Output <span class="badge" id="output-badge">Generated</span>
+                </div>
+            </div>
+
+            <div class="output-toolbar">
+                <button id="clear-output-btn" class="btn-ghost danger" aria-label="Clear output">🗑️ Clear</button>
+                <button id="copy-btn" disabled aria-label="Copy all output to clipboard">📋 Copy All</button>
+            </div>
+
+            <div id="output-area" class="empty" aria-live="polite" aria-label="AI code output">
+                <div class="empty-icon">⚡</div>
+                <p class="empty-msg">Results appear here. Describe what to create, paste code to fix, or paste code to have it explained.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module">
+        import { CreateMLCEngine, hasModelInCache, prebuiltAppConfig } from "https://esm.run/@mlc-ai/web-llm";
+
+        // ── DOM ───────────────────────────────────────────── //
+        const modelSelect    = document.getElementById('model-select');
+        const langSelect     = document.getElementById('lang-select');
+        const targetLang     = document.getElementById('target-lang');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const loaderStatus   = document.getElementById('loader-status');
+        const loaderFill     = document.getElementById('loader-progress-fill');
+        const loaderSubtitle = document.getElementById('loader-subtitle');
+        const statusPill     = document.getElementById('status-pill');
+        const statusText     = document.getElementById('status-text');
+        const progressWrap   = document.getElementById('progress-wrap');
+        const progressFill   = document.getElementById('progress-fill');
+        const codeInput      = document.getElementById('code-input');
+        const codeFieldLabel = document.getElementById('code-field-label');
+        const instrField     = document.getElementById('instruction-field');
+        const instrInput     = document.getElementById('instruction-input');
+        const instrLabel     = document.getElementById('instruction-label');
+        const instrOptional  = document.getElementById('instruction-optional');
+        const inputBadge     = document.getElementById('input-badge');
+        const voiceBtn       = document.getElementById('voice-btn');
+        const voiceBtnLabel  = document.getElementById('voice-btn-label');
+        const clearBtn       = document.getElementById('clear-btn');
+        const runBtn         = document.getElementById('run-btn');
+        const stopBtn        = document.getElementById('stop-btn');
+        const outputArea     = document.getElementById('output-area');
+        const outputBadge    = document.getElementById('output-badge');
+        const copyBtn        = document.getElementById('copy-btn');
+        const voiceOverlay   = document.getElementById('voice-overlay');
+        const actionBar      = document.getElementById('action-bar');
+
+        // ── State ─────────────────────────────────────────── //
+        let engine           = null;
+        let isGenerating     = false;
+        let recognition      = null;
+        let voiceActive      = false;
+        let altHeld          = false;
+        let accumulatedFinal = '';
+        let userStoppedVoice = false;
+        let voiceTarget      = null;
+        let currentMode      = 'create';
+        let lastActionKey    = 'create';   // what "Retry" re-runs
+        let SELECTED_MODEL   = modelSelect.value;
+
+        /* ══════════════════════════════════════════════════════
+           1.  MODEL AVAILABILITY  — only offer models WebLLM
+               actually ships a WebGPU build for.
+           ══════════════════════════════════════════════════════ */
+        function pruneUnavailableModels() {
+            let available;
+            try {
+                available = new Set((prebuiltAppConfig?.model_list || []).map(m => m.model_id));
+            } catch { return; }
+            if (!available.size) return;
+
+            let firstOk = null;
+            for (const opt of modelSelect.querySelectorAll('option')) {
+                if (available.has(opt.value)) {
+                    if (!firstOk) firstOk = opt.value;
+                } else {
+                    opt.disabled = true;
+                    opt.textContent += ' — unavailable';
+                }
+            }
+            if (modelSelect.selectedOptions[0]?.disabled && firstOk) modelSelect.value = firstOk;
+            SELECTED_MODEL = modelSelect.value;
+        }
+
+        /* ══════════════════════════════════════════════════════
+           2.  SYNTAX HIGHLIGHTING  (self-contained, no CDN)
+           ══════════════════════════════════════════════════════ */
+        const KEYWORDS = [
+            // JS/TS
+            'const','let','var','function','return','if','else','for','while','do','switch','case','break','continue',
+            'new','class','extends','super','this','typeof','instanceof','delete','in','of','try','catch','finally',
+            'throw','async','await','yield','export','import','from','as','default','static','get','set','null',
+            'undefined','true','false','void','interface','type','enum','implements','readonly','public','private',
+            'protected','abstract','namespace','declare','keyof','infer','satisfies',
+            // Python
+            'def','elif','lambda','pass','raise','with','global','nonlocal','assert','None','True','False','and',
+            'or','not','is','del','yield','except','import','print','self','match','case',
+            // C-family / others
+            'int','float','double','char','bool','long','short','unsigned','signed','struct','union','enum','sizeof',
+            'include','define','ifdef','ifndef','endif','using','namespace','template','typename','virtual','override',
+            'final','const_cast','static_cast','nullptr','auto','func','package','defer','go','chan','map','range',
+            'fn','mut','impl','trait','pub','use','crate','mod','match','loop','where','Self','string','var',
+            'echo','elseif','endfor','endwhile','foreach','require','require_once','include_once',
+            // SQL
+            'SELECT','FROM','WHERE','JOIN','LEFT','RIGHT','INNER','OUTER','GROUP','ORDER','BY','HAVING','LIMIT',
+            'INSERT','INTO','VALUES','UPDATE','SET','DELETE','CREATE','TABLE','ALTER','DROP','INDEX','VIEW','AS',
+            'ON','AND','OR','NOT','NULL','DISTINCT','UNION','ALL','COUNT','SUM','AVG','MIN','MAX'
+        ];
+        const KW_RE = [...new Set(KEYWORDS)].sort((a, b) => b.length - a.length).join('|');
+
+        const HASH_LANGS = new Set(['python','py','ruby','rb','bash','sh','shell','zsh','yaml','yml','r','perl','toml','ini','makefile','dockerfile']);
+        const DASH_LANGS = new Set(['sql','lua','haskell','ada']);
+
+        const STR = String.raw`"""[\s\S]*?"""|'''[\s\S]*?'''|\x60(?:\\[\s\S]|[^\x60\\])*\x60|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'`;
+
+        function commentPattern(lang) {
+            const parts = [String.raw`/\*[\s\S]*?\*/`];
+            if (HASH_LANGS.has(lang))      parts.push(String.raw`#[^\n]*`);
+            else if (DASH_LANGS.has(lang)) parts.push(String.raw`--[^\n]*`);
+            if (!HASH_LANGS.has(lang) && !DASH_LANGS.has(lang)) parts.push(String.raw`//[^\n]*`);
+            else parts.push(String.raw`//[^\n]*`);
+            return parts.join('|');
+        }
+
+        function esc(s) {
+            return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+        }
+
+        // Generic tokenizer: `classes` maps capture-group index (1-based) → CSS class
+        function tokenize(code, pattern, classes) {
+            const re = new RegExp(pattern, 'g');
+            let out = '', last = 0, m;
+            while ((m = re.exec(code)) !== null) {
+                if (m.index === re.lastIndex) { re.lastIndex++; continue; }
+                out += esc(code.slice(last, m.index));
+                let cls = '';
+                for (let i = 1; i < m.length; i++) { if (m[i] !== undefined) { cls = classes[i - 1]; break; } }
+                out += cls ? `<span class="${cls}">${esc(m[0])}</span>` : esc(m[0]);
+                last = re.lastIndex;
+            }
+            return out + esc(code.slice(last));
+        }
+
+        function highlight(code, lang) {
+            lang = (lang || '').toLowerCase();
+            try {
+                if (lang === 'html' || lang === 'xml' || lang === 'svg' || lang === 'vue') {
+                    const p = String.raw`(<!--[\s\S]*?-->)|(` + STR + String.raw`)|(<\/?[A-Za-z][\w:.-]*|\/?>)|([A-Za-z_:][\w:.-]*)(?=\s*=)`;
+                    return tokenize(code, p, ['c-com', 'c-str', 'c-kw', 'c-fn']);
+                }
+                if (lang === 'css' || lang === 'scss' || lang === 'less') {
+                    const p = String.raw`(/\*[\s\S]*?\*/)|(` + STR + String.raw`)|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|s|ms|deg|fr)?\b)|(@[\w-]+|![\w-]+)|([\w-]+)(?=\s*:)`;
+                    return tokenize(code, p, ['c-com', 'c-str', 'c-num', 'c-kw', 'c-fn']);
+                }
+                const p =
+                    String.raw`(` + commentPattern(lang) + String.raw`)` +
+                    String.raw`|(` + STR + String.raw`)` +
+                    String.raw`|\b(0[xXbB][0-9a-fA-F_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)\b` +
+                    String.raw`|\b(` + KW_RE + String.raw`)\b` +
+                    String.raw`|\b([A-Za-z_$][\w$]*)(?=\s*\()`;
+                return tokenize(code, p, ['c-com', 'c-str', 'c-num', 'c-kw', 'c-fn']);
+            } catch {
+                return esc(code);
+            }
+        }
+
+        /* ══════════════════════════════════════════════════════
+           3.  LANGUAGE AUTO-DETECT
+           ══════════════════════════════════════════════════════ */
+        function detectLang(code) {
+            const c = code.slice(0, 4000);
+            if (/^\s*<(?:!doctype|html|div|section|head|body|template)/i.test(c) || /<\/[a-z]+>/i.test(c)) return 'html';
+            if (/#include\s*[<"]/.test(c) || /std::/.test(c))                       return 'cpp';
+            if (/\bpackage\s+main\b|\bfunc\s+\w+\s*\(/.test(c))                      return 'go';
+            if (/\bfn\s+\w+\s*\(|\blet\s+mut\b|::\w+\(/.test(c))                     return 'rust';
+            if (/\bpublic\s+(?:static\s+)?(?:class|void)\b|\bSystem\.out\./.test(c)) return 'java';
+            if (/\busing\s+System\b|\bnamespace\s+\w+/.test(c))                      return 'csharp';
+            if (/^\s*<\?php|\$\w+\s*=/.test(c))                                      return 'php';
+            if (/\bdef\s+\w+\s*\(.*\)\s*:|^\s*(?:import|from)\s+\w+|\bprint\s*\(/m.test(c) && !/[;{]\s*$/m.test(c)) return 'python';
+            if (/\b(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|CREATE\s+TABLE)\b/i.test(c) && /\bFROM\b|\bSET\b|\bVALUES\b/i.test(c)) return 'sql';
+            if (/^\s*#!\s*\/bin\/(?:ba)?sh|^\s*(?:echo|apt|npm|git|cd)\s/m.test(c))  return 'bash';
+            if (/^\s*[{[][\s\S]*[}\]]\s*$/.test(c.trim()) && /"[^"]+"\s*:/.test(c))  return 'json';
+            if (/^[.#]?[\w-]+\s*\{[^}]*:[^}]*;/m.test(c) && !/\bfunction\b|=>/.test(c)) return 'css';
+            if (/\bvoid\s+setup\s*\(\)|\bpinMode\s*\(/.test(c))                      return 'arduino';
+            if (/=>|\bfunction\b|\bconst\b|\blet\b|\brequire\s*\(|\bexport\b/.test(c)) {
+                if (/:\s*(?:string|number|boolean|any|void)\b|\binterface\s+\w+/.test(c)) return 'typescript';
+                if (/<[A-Z]\w*[\s/>]/.test(c)) return 'jsx';
+                return 'javascript';
+            }
+            return '';
+        }
+
+        const LANG_LABEL = {
+            javascript: 'JavaScript', typescript: 'TypeScript', jsx: 'React (JSX)', python: 'Python',
+            html: 'HTML', css: 'CSS', sql: 'SQL', json: 'JSON', bash: 'Bash', java: 'Java',
+            csharp: 'C#', cpp: 'C++', go: 'Go', rust: 'Rust', php: 'PHP', swift: 'Swift',
+            kotlin: 'Kotlin', ruby: 'Ruby', arduino: 'Arduino (C++)'
+        };
+
+        function activeLang() {
+            const sel = langSelect.value;
+            if (sel !== 'auto') return sel;
+            return detectLang(codeInput.value) || '';
+        }
+        function activeLangLabel() {
+            const l = activeLang();
+            return LANG_LABEL[l] || (l ? l : 'the given');
+        }
+
+        /* ══════════════════════════════════════════════════════
+           4.  MARKDOWN RENDERING  (fenced code + light inline)
+           ══════════════════════════════════════════════════════ */
+        function renderInline(text) {
+            let h = esc(text);
+            h = h.replace(/`([^`\n]+)`/g, (_, c) => `<code>${c}</code>`);
+            h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            return h;
+        }
+
+        function renderProse(text) {
+            const trimmed = text.replace(/^\n+|\n+$/g, '');
+            if (!trimmed) return '';
+            return trimmed.split(/\n{2,}/).map(block => {
+                const hm = block.match(/^(#{1,6})\s+(.*)$/s);
+                if (hm) return `<div class="md-h">${renderInline(hm[2])}</div>`;
+                return `<div class="md-p">${renderInline(block)}</div>`;
+            }).join('');
+        }
+
+        const FENCE_RE = /```([\w+#.\-]*)[ \t]*\n?([\s\S]*?)(?:```|$)/g;
+        const THINK_RE = /<think>([\s\S]*?)(?:<\/think>|$)/gi;
+
+        function renderMarkdown(md, doHighlight) {
+            // Pull <think>...</think> reasoning blocks into collapsible drawers
+            let thinkHtml = '';
+            const bodyMd = md.replace(THINK_RE, (full, inner) => {
+                const isOpen = !/<\/think>$/i.test(full);
+                const text = inner.trim();
+                if (text) {
+                    const label = isOpen ? '💭 Thinking…' : '💭 Reasoning';
+                    thinkHtml += `<details class="think-block"${isOpen ? ' open' : ''}><summary>${label}</summary><div class="think-body">${esc(text)}</div></details>`;
+                }
+                return '';
+            });
+
+            let html = thinkHtml, last = 0, m;
+            FENCE_RE.lastIndex = 0;
+            while ((m = FENCE_RE.exec(bodyMd)) !== null) {
+                html += renderProse(bodyMd.slice(last, m.index));
+                const lang = (m[1] || detectLang(m[2]) || activeLang() || 'code').toLowerCase();
+                const code = m[2].replace(/\n+$/, '');
+                const body = doHighlight ? highlight(code, lang) : esc(code);
+                html += `
+                    <div class="code-block">
+                        <div class="code-block-head">
+                            <span class="code-lang">${esc(lang)}</span>
+                            <span class="code-actions">
+                                <button class="code-btn code-to-input" title="Send this code to the input panel">↩ To Input</button>
+                                <button class="code-btn code-copy" title="Copy this block">📋 Copy</button>
+                            </span>
+                        </div>
+                        <pre><code>${body}</code></pre>
+                    </div>`;
+                last = FENCE_RE.lastIndex;
+            }
+            html += renderProse(bodyMd.slice(last));
+            return html || '<div class="md-p"></div>';
+        }
+
+        let rawOutput = '';
+        let lastRenderAt = 0;
+        let pendingRender = null;
+
+        function paintOutput(streaming) {
+            outputArea.className = streaming ? 'stream-cursor' : '';
+            outputArea.innerHTML = renderMarkdown(rawOutput, !streaming);
+            copyBtn.disabled = !rawOutput.trim();
+        }
+
+        function setOutput(text, streaming) {
+            rawOutput = text;
+            if (!streaming) {
+                if (pendingRender) { clearTimeout(pendingRender); pendingRender = null; }
+                paintOutput(false);
+                return;
+            }
+            const now = performance.now();
+            if (now - lastRenderAt > 110) {
+                lastRenderAt = now;
+                paintOutput(true);
+            } else if (!pendingRender) {
+                pendingRender = setTimeout(() => {
+                    pendingRender = null;
+                    lastRenderAt = performance.now();
+                    paintOutput(true);
+                }, 110);
+            }
+        }
+
+        function showEmptyOutput() {
+            rawOutput = '';
+            outputArea.className = 'empty';
+            outputArea.innerHTML = `
+                <div class="empty-icon">⚡</div>
+                <p class="empty-msg">Results appear here. Describe what to create, paste code to fix, or paste code to have it explained.</p>
+            `;
+            copyBtn.disabled = true;
+        }
+
+        // Per-block Copy / To Input (event delegation — blocks are re-rendered while streaming)
+        outputArea.addEventListener('click', async (e) => {
+            const block = e.target.closest('.code-block');
+            if (!block) return;
+            const codeEl = block.querySelector('code');
+            if (!codeEl) return;
+
+            if (e.target.closest('.code-copy')) {
+                const btn = e.target.closest('.code-copy');
+                try {
+                    await navigator.clipboard.writeText(codeEl.textContent);
+                    btn.classList.add('done'); btn.textContent = '✓ Copied';
+                    setTimeout(() => { btn.classList.remove('done'); btn.textContent = '📋 Copy'; }, 1800);
+                } catch { btn.textContent = '⚠ Failed'; }
+            } else if (e.target.closest('.code-to-input')) {
+                // Create mode has no code box — switch to Fix so the code is visible
+                if (!MODE_CONFIG[currentMode].code) setMode('fix');
+                codeInput.value = codeEl.textContent;
+                updateActionBar();
+                codeInput.focus();
+                const btn = e.target.closest('.code-to-input');
+                btn.classList.add('done'); btn.textContent = '✓ Sent';
+                setTimeout(() => { btn.classList.remove('done'); btn.textContent = '↩ To Input'; }, 1800);
+            }
+        });
+
+        /* ══════════════════════════════════════════════════════
+           5.  MODES + PROMPTS
+           ══════════════════════════════════════════════════════ */
+        // Which fields each of the three modes uses.
+        const MODE_CONFIG = {
+            create: {
+                btnLabel: '✦ Create Code', aria: 'Create code from your description',
+                badge: 'Describe',
+                instruction: {
+                    label: 'What should I build?',
+                    optional: '',
+                    placeholder: 'Describe what you want — e.g.\n  "a debounce function with a cancel method"\n  "Python script that renames files by EXIF date"\n  "SQL query for top 10 customers by revenue this year"'
+                },
+                code: null
+            },
+            fix: {
+                btnLabel: '✦ Fix Code', aria: 'Fix the code using your description',
+                badge: 'Problem + Code',
+                instruction: {
+                    label: "What's wrong?",
+                    optional: '— paste the error message, or leave blank to let the AI hunt for bugs',
+                    placeholder: 'e.g. "TypeError: cannot read property \'map\' of undefined on line 12"\nor  "it returns 0 when the list is empty, should return null"'
+                },
+                code: { label: 'Broken code', placeholder: 'Paste the code that needs fixing.' }
+            },
+            explain: {
+                btnLabel: '✦ Explain Code', aria: 'Explain the code',
+                badge: 'Code',
+                instruction: null,
+                code: { label: 'Code to explain', placeholder: 'Paste code here — the AI will explain what it does, line by line.' }
+            }
+        };
+
+        const BASE_RULES =
+            'Always put code inside fenced markdown blocks with the language tag. ' +
+            'Be concise: no filler, no apologies, no restating the question.';
+
+        // ctx = { code, instr, L (human label), lang (fence tag) }
+        const fenced = (ctx) => '```' + ctx.lang + '\n' + ctx.code + '\n```';
+
+        // Each action: system prompt + how to phrase the user turn.
+        const ACTIONS = {
+            create: {
+                temp: 0.25, badge: 'Generated', needs: 'instruction',
+                system: `You are an expert programmer. You write correct, idiomatic, production-ready code. ${BASE_RULES}`,
+                user: (ctx) => {
+                    const lang = ctx.L === 'the given' ? '' : ctx.L + ' ';
+                    let u = `Write ${lang}code for this request. Output the complete code in one block, then a few bullets on how to use it and any edge cases handled.\n\nRequest: ${ctx.instr}`;
+                    if (ctx.code) u += `\n\nExisting code to build on:\n\n${fenced(ctx)}`;
+                    return u;
+                }
+            },
+            fix: {
+                temp: 0.15, badge: 'Fixed code',
+                system: `You are an expert debugger. You find the real root cause of bugs and fix them minimally. ${BASE_RULES}`,
+                user: (ctx) => {
+                    let u = `Fix this ${ctx.L} code.`;
+                    if (ctx.instr) u += `\n\nThe problem, in the user's words:\n${ctx.instr}`;
+                    else           u += ` Find the bugs yourself.`;
+                    u += `\n\n${fenced(ctx)}\n\nOutput the full corrected code in one block, then a short bullet list of what was wrong and why the fix works.`;
+                    return u;
+                }
+            },
+            explain: {
+                temp: 0.2, badge: 'Explanation',
+                system: `You are an expert code reviewer. Explain code clearly and accurately for a working developer. ${BASE_RULES}`,
+                user: (ctx) => `Explain what this ${ctx.L} code does. Start with a one-sentence summary, then walk through the important parts, then note anything risky or surprising.\n\n${fenced(ctx)}`
+            },
+            bugs: {
+                temp: 0.2, badge: 'Bug report',
+                system: `You are a meticulous code auditor. You list real defects only — no style nitpicks, no invented problems. ${BASE_RULES}`,
+                user: (ctx) => `Review this ${ctx.L} code for bugs, edge cases, race conditions, and security issues. List each finding as a bullet: what breaks, when it breaks, and the one-line fix. If there are no real bugs, say so.\n\n${fenced(ctx)}`
+            },
+            refactor: {
+                temp: 0.2, badge: 'Refactored',
+                system: `You are an expert at refactoring. You improve structure and naming without changing behavior. ${BASE_RULES}`,
+                user: (ctx) => `Refactor this ${ctx.L} code for readability and maintainability. Keep the behavior identical. Output the full refactored code in one block, then bullets on what changed.\n\n${fenced(ctx)}`
+            },
+            optimize: {
+                temp: 0.2, badge: 'Optimized',
+                system: `You are a performance engineer. You reduce time and memory cost with measurable, real improvements. ${BASE_RULES}`,
+                user: (ctx) => `Optimize this ${ctx.L} code for performance. Output the optimized code in one block, then bullets naming each optimization and its effect (e.g. O(n²) → O(n)).\n\n${fenced(ctx)}`
+            },
+            simplify: {
+                temp: 0.2, badge: 'Simplified',
+                system: `You simplify code: fewer lines, fewer branches, same behavior. ${BASE_RULES}`,
+                user: (ctx) => `Simplify this ${ctx.L} code. Remove redundancy and unnecessary complexity while keeping the exact same behavior. Output the simplified code in one block, then a short note on what you cut.\n\n${fenced(ctx)}`
+            },
+            tests: {
+                temp: 0.2, badge: 'Unit tests',
+                system: `You write thorough unit tests covering happy paths, edge cases and failures. ${BASE_RULES}`,
+                user: (ctx) => `Write unit tests for this ${ctx.L} code using the standard testing framework for that language (Jest for JS/TS, pytest for Python, JUnit for Java, etc.). Cover happy paths, edge cases, and error handling. Output only the test file in one code block.\n\n${fenced(ctx)}`
+            },
+            docs: {
+                temp: 0.2, badge: 'Documented',
+                system: `You write precise API documentation — JSDoc for JS/TS, docstrings for Python, XML docs for C#. ${BASE_RULES}`,
+                user: (ctx) => `Add complete documentation comments (JSDoc / docstrings, matching the language) to this ${ctx.L} code, describing parameters, return values, thrown errors and an example. Output the fully documented code in one block. Do not change the logic.\n\n${fenced(ctx)}`
+            },
+            comments: {
+                temp: 0.2, badge: 'Commented',
+                system: `You add short, useful inline comments that explain WHY, not WHAT. ${BASE_RULES}`,
+                user: (ctx) => `Add helpful inline comments to this ${ctx.L} code explaining the non-obvious parts. Do not change any logic. Output the commented code in one block.\n\n${fenced(ctx)}`
+            },
+            types: {
+                temp: 0.2, badge: 'Typed',
+                system: `You add accurate static types — TypeScript annotations, Python type hints, etc. ${BASE_RULES}`,
+                user: (ctx) => `Add full type annotations to this ${ctx.L} code (TypeScript types for JS, type hints for Python, and so on). Keep the runtime behavior identical. Output the typed code in one block.\n\n${fenced(ctx)}`
+            },
+            convert: {
+                temp: 0.2, badge: 'Converted',
+                system: `You port code between languages, preserving behavior and using the target language's idioms. ${BASE_RULES}`,
+                user: (ctx) => {
+                    const to = LANG_LABEL[targetLang.value] || targetLang.value;
+                    return `Convert this ${ctx.L} code to ${to}. Use idiomatic ${to} — do not transliterate line by line. Output the converted code in one block, then bullets on anything that could not map cleanly.\n\n${fenced(ctx)}`;
+                }
+            }
+        };
+
+        const MODE_BTNS = {
+            create:  document.getElementById('mode-create'),
+            fix:     document.getElementById('mode-fix'),
+            explain: document.getElementById('mode-explain')
+        };
+
+        function setMode(mode) {
+            currentMode   = mode;
+            lastActionKey = mode;
+            const cfg = MODE_CONFIG[mode];
+
+            // Instruction field
+            if (cfg.instruction) {
+                instrField.classList.add('visible');
+                instrField.classList.toggle('grow', !cfg.code);
+                instrLabel.textContent    = cfg.instruction.label;
+                instrOptional.textContent = cfg.instruction.optional;
+                instrInput.placeholder    = cfg.instruction.placeholder;
+            } else {
+                instrField.classList.remove('visible', 'grow');
+            }
+
+            // Code field
+            if (cfg.code) {
+                codeInput.classList.remove('hidden');
+                codeFieldLabel.classList.add('visible');
+                codeFieldLabel.textContent = cfg.code.label;
+                codeInput.placeholder      = cfg.code.placeholder;
+            } else {
+                codeInput.classList.add('hidden');
+                codeFieldLabel.classList.remove('visible');
+            }
+
+            inputBadge.textContent = cfg.badge;
+            runBtn.setAttribute('aria-label', cfg.aria);
+            if (!isGenerating) runBtn.textContent = cfg.btnLabel;
+            for (const [k, btn] of Object.entries(MODE_BTNS)) btn.classList.toggle('active', k === mode);
+
+            updateActionBar();
+            (cfg.instruction ? instrInput : codeInput).focus();
+        }
+
+        for (const [k, btn] of Object.entries(MODE_BTNS)) btn.addEventListener('click', () => setMode(k));
+
+        // The field voice dictation and Paste should target for the current mode
+        function primaryField() {
+            return MODE_CONFIG[currentMode].instruction ? instrInput : codeInput;
+        }
+
+        /* ══════════════════════════════════════════════════════
+           6.  STATUS / PROGRESS HELPERS
+           ══════════════════════════════════════════════════════ */
+        function setStatus(state, msg) {
+            statusPill.className = state;
+            statusText.textContent = msg;
+        }
+        function setPanelProgress(pct) { progressFill.style.width = pct + '%'; }
+        function showVoiceError(msg) {
+            setStatus('error', msg);
+            setTimeout(() => { if (engine) setStatus('ready', 'Model ready'); }, 4000);
+        }
+
+        /* ══════════════════════════════════════════════════════
+           7.  WEBLLM INIT
+           ══════════════════════════════════════════════════════ */
+        async function initWebLLM() {
+            try {
+                if (!navigator.gpu) {
+                    loaderStatus.textContent = '⚠ WebGPU not available. Use Chrome 113+ or Edge 113+ on desktop.';
+                    loaderStatus.style.color = 'var(--danger)';
+                    setStatus('error', 'WebGPU unsupported');
+                    return;
+                }
+
+                let cached = false;
+                try { cached = await hasModelInCache(SELECTED_MODEL); } catch { cached = false; }
+                if (cached) {
+                    loaderSubtitle.textContent = 'Loading model from cache…';
+                    loaderFill.style.transition = 'none';
+                    loaderFill.style.width = '100%';
+                }
+
+                engine = await CreateMLCEngine(SELECTED_MODEL, {
+                    initProgressCallback: (report) => {
+                        loaderStatus.textContent = report.text;
+                        if (!cached) {
+                            const m = report.text.match(/(\d+)%/);
+                            if (m) {
+                                loaderFill.style.transition = 'width 0.15s ease';
+                                loaderFill.style.width = m[1] + '%';
+                                setPanelProgress(parseInt(m[1]));
+                            }
+                        }
+                    }
+                });
+
+                loadingOverlay.classList.add('hidden');
+                runBtn.disabled = false;
+                setStatus('ready', 'Model ready');
+                primaryField().focus();
+                updateActionBar();
+            } catch (err) {
+                console.error(err);
+                loaderStatus.textContent = '⚠ Failed to load model. Check the console, try a smaller model, then refresh.';
+                loaderStatus.style.color = 'var(--danger)';
+                setStatus('error', 'Model failed to load');
+            }
+        }
+
+        /* ══════════════════════════════════════════════════════
+           8.  VOICE (push-to-talk on Alt, or click)
+           ══════════════════════════════════════════════════════ */
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        function startVoice() {
+            if (!SpeechRecognitionAPI) { showVoiceError('Voice not supported — use Chrome or Edge'); return; }
+            if (voiceActive) return;
+
+            voiceActive = true;
+            userStoppedVoice = false;
+            voiceTarget = primaryField();
+            accumulatedFinal = voiceTarget.value;
+
+            recognition = new SpeechRecognitionAPI();
+            recognition.lang = 'en-US';
+            recognition.interimResults = true;
+            recognition.continuous = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                voiceBtn.classList.add('recording');
+                voiceBtnLabel.textContent = 'Stop ■';
+                voiceOverlay.classList.add('active');
+                setStatus('typing', 'Listening…');
+            };
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const t = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        const sep = (accumulatedFinal && !/\s$/.test(accumulatedFinal)) ? ' ' : '';
+                        accumulatedFinal += sep + t;
+                    } else {
+                        interim = t;
+                    }
+                }
+                voiceTarget.value = accumulatedFinal + (interim ? ' ' + interim : '');
+                updateActionBar();
+            };
+
+            recognition.onerror = (e) => {
+                console.error('SpeechRecognition error:', e.error);
+                const fatal = ['not-allowed', 'audio-capture', 'service-not-allowed'];
+                if (fatal.includes(e.error)) userStoppedVoice = true;
+                const msgs = {
+                    'not-allowed':   'Microphone access denied — allow mic in browser settings',
+                    'no-speech':     null,
+                    'audio-capture': 'No microphone found — check your audio input',
+                    'network':       'Network error during speech recognition',
+                    'aborted':       null,
+                };
+                const m = msgs[e.error];
+                if (m) showVoiceError(m);
+            };
+
+            recognition.onend = () => {
+                recognition = null;
+                if (!userStoppedVoice) {
+                    voiceActive = false;
+                    setTimeout(() => { if (!userStoppedVoice) startVoice(); }, 300);
+                    return;
+                }
+                voiceActive = false;
+                altHeld     = false;
+                voiceBtn.classList.remove('recording');
+                voiceBtnLabel.textContent = 'Click / Alt';
+                voiceOverlay.classList.remove('active');
+                if (engine) setStatus('ready', 'Model ready');
+                voiceTarget.value = voiceTarget.value.replace(/\s+$/, '');
+                updateActionBar();
+            };
+
+            recognition.start();
+        }
+
+        function stopVoice() {
+            userStoppedVoice = true;
+            if (recognition) recognition.stop();
+        }
+
+        voiceBtn.addEventListener('click', () => { voiceActive ? stopVoice() : startVoice(); });
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.code === 'AltLeft' || e.code === 'AltRight') && !e.repeat) {
+                e.preventDefault();
+                if (!altHeld && !voiceActive) { altHeld = true; startVoice(); }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.code === 'AltLeft' || e.code === 'AltRight') {
+                e.preventDefault();
+                if (altHeld) { altHeld = false; stopVoice(); }
+            }
+        });
+
+        /* ══════════════════════════════════════════════════════
+           9.  EDITOR NICETIES
+           ══════════════════════════════════════════════════════ */
+        // Tab inserts 2 spaces in the code box instead of moving focus
+        codeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab' && !e.shiftKey) {
+                e.preventDefault();
+                const s = codeInput.selectionStart, en = codeInput.selectionEnd;
+                codeInput.value = codeInput.value.slice(0, s) + '  ' + codeInput.value.slice(en);
+                codeInput.selectionStart = codeInput.selectionEnd = s + 2;
+            }
+        });
+
+        // Ctrl/Cmd + Enter runs, from either field
+        for (const field of [codeInput, instrInput]) {
+            field.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!runBtn.disabled && !isGenerating) generate(currentMode, null);
+                }
+            });
+            field.addEventListener('input', updateActionBar);
+        }
+
+        // The extra actions all operate on the code box, so they need code in it
+        function updateActionBar() {
+            const hasCode = !!codeInput.value.trim() && !!MODE_CONFIG[currentMode].code;
+            if (hasCode && engine) actionBar.classList.add('visible');
+            else actionBar.classList.remove('visible');
+        }
+
+        // Paste goes to the code box when the mode has one, otherwise to the instructions
+        function pasteTarget() {
+            return MODE_CONFIG[currentMode].code ? codeInput : instrInput;
+        }
+
+        document.getElementById('paste-btn').addEventListener('click', async () => {
+            const target = pasteTarget();
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) { target.value = text; target.focus(); }
+            } catch {
+                target.focus();
+                document.execCommand('paste');
+            }
+            updateActionBar();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            codeInput.value  = '';
+            instrInput.value = '';
+            showEmptyOutput();
+            updateActionBar();
+            primaryField().focus();
+        });
+
+        document.getElementById('clear-output-btn').addEventListener('click', showEmptyOutput);
+
+        /* ══════════════════════════════════════════════════════
+           10.  GENERATION
+           ══════════════════════════════════════════════════════ */
+        const ACTION_BTNS = {
+            bugs:     document.getElementById('btn-bugs'),
+            refactor: document.getElementById('btn-refactor'),
+            optimize: document.getElementById('btn-optimize'),
+            simplify: document.getElementById('btn-simplify'),
+            tests:    document.getElementById('btn-tests'),
+            docs:     document.getElementById('btn-docs'),
+            comments: document.getElementById('btn-comments'),
+            types:    document.getElementById('btn-types'),
+            convert:  document.getElementById('btn-convert')
+        };
+        const btnAgain   = document.getElementById('btn-again');
+        const allActions = [btnAgain, ...Object.values(ACTION_BTNS)];
+        const ORIGINAL_LABELS = new Map(allActions.map(b => [b, b.textContent]));
+
+        stopBtn.addEventListener('click', () => { if (engine) engine.interruptGenerate(); });
+
+        function showStopBtn(triggerBtn) {
+            runBtn.style.display = 'none';
+            if (triggerBtn) triggerBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-flex';
+        }
+        function hideStopBtn(triggerBtn) {
+            stopBtn.style.display = 'none';
+            runBtn.style.display = 'inline-flex';
+            if (triggerBtn) triggerBtn.style.display = 'inline-block';
+        }
+
+        function flashMissing(field, msg) {
+            setStatus('error', msg);
+            field.focus();
+            setTimeout(() => { if (engine && !isGenerating) setStatus('ready', 'Model ready'); }, 3000);
+        }
+
+        async function generate(actionKey, triggerBtn) {
+            if (!engine || isGenerating) return;
+
+            const action = ACTIONS[actionKey];
+            if (!action) return;
+
+            const modeCfg = MODE_CONFIG[currentMode];
+            const code  = modeCfg.code        ? codeInput.value.trim()  : '';
+            const instr = modeCfg.instruction ? instrInput.value.trim() : '';
+
+            if (action.needs === 'instruction') {
+                if (!instr) return flashMissing(instrInput, 'Describe what to build first');
+            } else if (!code) {
+                return flashMissing(codeInput, 'Paste some code first');
+            }
+
+            lastActionKey = actionKey;
+            isGenerating  = true;
+
+            allActions.forEach(b => { if (b !== triggerBtn) b.disabled = true; });
+            if (triggerBtn) triggerBtn.textContent = '⏳…';
+            else            runBtn.textContent = '⏳ Working…';
+            showStopBtn(triggerBtn);
+
+            outputBadge.textContent = action.badge;
+            setStatus('typing', 'Generating…');
+            progressWrap.style.display = 'block';
+            setPanelProgress(0);
+            setOutput('', true);
+
+            const ctx = { code, instr, L: activeLangLabel(), lang: activeLang() };
+            const messages = [
+                { role: 'system', content: action.system },
+                { role: 'user',   content: action.user(ctx) }
+            ];
+
+            let outputText = '';
+            let stopped = false;
+
+            try {
+                const stream = await engine.chat.completions.create({
+                    messages,
+                    temperature: actionKey === 'again' ? 0.7 : action.temp,
+                    top_p: 0.9,
+                    max_tokens: 2048,
+                    stream: true
+                });
+
+                for await (const chunk of stream) {
+                    const delta = chunk.choices[0]?.delta?.content;
+                    if (delta) {
+                        outputText += delta;
+                        setOutput(outputText, true);
+                        outputArea.scrollTop = outputArea.scrollHeight;
+                    }
+                    if (chunk.choices[0]?.finish_reason === 'abort') { stopped = true; break; }
+                    setPanelProgress(Math.min((outputText.length / 1400) * 100, 95));
+                }
+
+                setOutput(outputText, false);
+                setPanelProgress(100);
+                setStatus('ready', stopped ? 'Stopped' : 'Done ✓');
+                setTimeout(() => { progressWrap.style.display = 'none'; setPanelProgress(0); }, 800);
+
+            } catch (err) {
+                console.error(err);
+                if (outputText.trim()) {
+                    setOutput(outputText, false);   // keep partial output
+                    setStatus('ready', 'Stopped');
+                } else {
+                    setOutput('⚠ Error generating a response. Try again, or switch to a smaller model.', false);
+                    setStatus('error', 'Generation error');
+                }
+                progressWrap.style.display = 'none';
+            }
+
+            isGenerating = false;
+            hideStopBtn(triggerBtn);
+            runBtn.disabled = false;
+            runBtn.textContent = MODE_CONFIG[currentMode].btnLabel;
+            allActions.forEach(b => { b.disabled = false; b.textContent = ORIGINAL_LABELS.get(b); });
+            updateActionBar();
+        }
+
+        runBtn.addEventListener('click', () => generate(currentMode, null));
+        btnAgain.addEventListener('click', () => {
+            // Retry re-runs whatever ran last, with a higher temperature
+            const key = lastActionKey;
+            const orig = ACTIONS[key];
+            if (!orig) return;
+            ACTIONS.again = { ...orig, badge: orig.badge };
+            generate('again', btnAgain);
+        });
+        for (const [key, btn] of Object.entries(ACTION_BTNS)) {
+            btn.addEventListener('click', () => generate(key, btn));
+        }
+
+        /* ══════════════════════════════════════════════════════
+           11.  COPY ALL
+           ══════════════════════════════════════════════════════ */
+        copyBtn.addEventListener('click', async () => {
+            const text = rawOutput.replace(THINK_RE, '').trim() || rawOutput.trim();
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                copyBtn.classList.add('copied');
+                copyBtn.textContent = '✓ Copied!';
+                setTimeout(() => { copyBtn.classList.remove('copied'); copyBtn.textContent = '📋 Copy All'; }, 2000);
+            } catch {
+                copyBtn.textContent = '⚠ Failed';
+                setTimeout(() => { copyBtn.textContent = '📋 Copy All'; }, 2000);
+            }
+        });
+
+        /* ══════════════════════════════════════════════════════
+           12.  MODEL SWITCH + BOOT
+           ══════════════════════════════════════════════════════ */
+        modelSelect.addEventListener('change', async () => {
+            if (isGenerating) { modelSelect.value = SELECTED_MODEL; return; }
+            SELECTED_MODEL = modelSelect.value;
+            if (engine) {
+                try { await engine.unload(); } catch {}
+                engine = null;
+            }
+            runBtn.disabled = true;
+            actionBar.classList.remove('visible');
+            loaderSubtitle.textContent = 'Loading a code-specialist AI model into your browser. This is a one-time download — after that everything runs offline, on your device.';
+            loaderFill.style.transition = 'none';
+            loaderFill.style.width = '0%';
+            loaderStatus.textContent = 'Initializing…';
+            loaderStatus.style.color = '';
+            loadingOverlay.classList.remove('hidden');
+            setStatus('loading', 'Loading model…');
+            await initWebLLM();
+        });
+
+        pruneUnavailableModels();
+        setMode('create');
+        initWebLLM();
+    </script>
+
+</body>
+</html>

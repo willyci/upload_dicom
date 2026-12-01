@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>2048 3D — Immersive Puzzle Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #cceeff;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+    }
+
+    /* ── Main Menu Modal Overlay ────────────────────────────────── */
+    #menu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(4, 10, 24, 0.85);
+      backdrop-filter: blur(25px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .menu-box {
+      background: rgba(3, 8, 22, 0.95);
+      border: 1px solid rgba(80, 195, 255, 0.25);
+      border-radius: 24px;
+      padding: 48px 64px;
+      text-align: center;
+      box-shadow: 0 16px 64px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      max-width: 520px;
+      width: 90%;
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.9);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .m-title {
+      font-size: 44px;
+      font-weight: 800;
+      background: linear-gradient(130deg, #50c8ff, #a070ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+      letter-spacing: -1px;
+    }
+
+    .m-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.4);
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      margin-bottom: 36px;
+    }
+
+    .m-section {
+      margin-bottom: 26px;
+      text-align: left;
+    }
+
+    .m-label {
+      font-size: 12px;
+      color: rgba(80, 195, 255, 0.7);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .m-btn {
+      flex: 1;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .m-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+    }
+
+    .m-btn.active {
+      background: rgba(80, 195, 255, 0.15);
+      border-color: rgba(80, 195, 255, 0.5);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(80, 195, 255, 0.2);
+    }
+
+    #btn-start {
+      width: 100%;
+      padding: 18px;
+      margin-top: 10px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #50c8ff, #a070ff);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 8px 30px rgba(120, 150, 255, 0.3);
+    }
+
+    #btn-start:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(120, 150, 255, 0.4);
+    }
+
+    /* ── Side HUD Panel ────────────────────────────────────────── */
+    #panel {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      width: 220px;
+      z-index: 10;
+      display: none;
+      background: rgba(5, 12, 28, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(50, 150, 255, 0.22);
+      border-radius: 18px;
+      padding: 18px 16px;
+      box-shadow: 0 4px 32px rgba(0, 0, 0, 0.7);
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(130deg, #50c8ff, #a070ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.28);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin: 2px 0 14px;
+    }
+
+    .counts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cbox {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 9px 7px;
+      text-align: center;
+    }
+
+    .cv {
+      font-size: 20px;
+      font-weight: 800;
+      color: rgba(80, 195, 255, .95);
+      line-height: 1.1;
+    }
+
+    .cl {
+      font-size: 9px;
+      color: rgba(255, 255, 255, .32);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+
+    .panel-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .action-btn {
+      padding: 8px 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .keymode-btn {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    #btn-auto.on {
+      background: rgba(76, 217, 100, 0.18);
+      border-color: rgba(76, 217, 100, 0.55);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(76, 217, 100, 0.3);
+    }
+
+    .keymode-btn.on {
+      background: rgba(80, 195, 255, 0.12);
+      border-color: rgba(80, 195, 255, 0.4);
+      color: #fff;
+    }
+
+    .action-btn:hover {
+      background: rgba(80, 195, 255, 0.15);
+      border-color: rgba(80, 195, 255, 0.4);
+      color: #fff;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, .06);
+      margin: 10px 0;
+    }
+
+    .hints {
+      font-size: 11px;
+      color: rgba(255, 255, 255, .28);
+      line-height: 1.9;
+    }
+
+    .hints span {
+      color: rgba(80, 195, 255, .7);
+      font-weight: 600;
+    }
+
+    #nbtn {
+      width: 100%;
+      padding: 9px;
+      margin-top: 11px;
+      background: linear-gradient(135deg, rgba(80, 195, 255, .1), rgba(160, 120, 255, .1));
+      border: 1px solid rgba(80, 195, 255, .25);
+      border-radius: 10px;
+      color: rgba(80, 195, 255, .9);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    #nbtn:hover {
+      color: #fff;
+      background: linear-gradient(135deg, rgba(80, 195, 255, .2), rgba(160, 120, 255, .2));
+    }
+
+    /* ── Bottom Tip Bar ────────────────────────────────────────── */
+    #tip {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(5, 12, 28, .88);
+      border: 1px solid rgba(80, 195, 255, .18);
+      border-radius: 18px;
+      padding: 7px 20px;
+      font-size: 11px;
+      color: rgba(80, 195, 255, .8);
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+      display: none;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ── Win / Game Over Modals ────────────────────────────────── */
+    .modal-box {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 100;
+      background: rgba(3, 8, 22, .97);
+      backdrop-filter: blur(24px);
+      border-radius: 24px;
+      padding: 40px 56px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .8);
+      animation: pop .42s cubic-bezier(.175, .885, .32, 1.275) forwards;
+      max-width: 440px;
+      width: 90%;
+    }
+
+    #winbox {
+      border: 1px solid rgba(255, 210, 0, .4);
+      box-shadow: 0 0 60px rgba(255, 210, 0, .15), 0 20px 60px rgba(0, 0, 0, .8);
+    }
+
+    #losebox {
+      border: 1px solid rgba(255, 75, 75, .4);
+      box-shadow: 0 0 60px rgba(255, 75, 75, .15), 0 20px 60px rgba(0, 0, 0, .8);
+    }
+
+    .wcrown {
+      font-size: 42px;
+      margin-bottom: 6px;
+    }
+
+    .wtitle {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: rgba(255, 210, 0, .7);
+      margin-bottom: 4px;
+    }
+
+    .ltitle {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: rgba(255, 100, 100, .7);
+      margin-bottom: 4px;
+    }
+
+    .wname {
+      font-size: 38px;
+      font-weight: 800;
+      background: linear-gradient(130deg, #ffd700, #ff9832);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .lname {
+      font-size: 34px;
+      font-weight: 800;
+      background: linear-gradient(130deg, #ff6b6b, #ff8e53);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .wsub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, .4);
+      margin-bottom: 24px;
+    }
+
+    .modal-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wbtn {
+      width: 100%;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #ffd700, #ff9832);
+      border: none;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #1a0e00;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .wbtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 26px rgba(255, 210, 0, .4);
+    }
+
+    .lbtn {
+      width: 100%;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #50c8ff, #a070ff);
+      border: none;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .lbtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 26px rgba(80, 195, 255, .4);
+    }
+
+    .secbtn {
+      width: 100%;
+      padding: 10px 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .secbtn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 24px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: #fff;
+    }
+
+    /* ── Home Menu: High Score + Resume ─────────────────────────── */
+    .m-best {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: -18px 0 28px;
+      padding: 8px 18px;
+      border-radius: 50px;
+      background: rgba(255, 210, 0, 0.08);
+      border: 1px solid rgba(255, 210, 0, 0.3);
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 220, 120, 0.85);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .m-best b {
+      font-size: 18px;
+      color: #ffd700;
+      letter-spacing: 0;
+    }
+
+    #btn-resume {
+      display: none;
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(76, 217, 100, 0.55);
+      background: rgba(76, 217, 100, 0.14);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    #btn-resume:hover {
+      background: rgba(76, 217, 100, 0.25);
+    }
+
+    #btn-resume small {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.55);
+      margin-top: 2px;
+    }
+
+    /* ── Touch / Mobile ─────────────────────────────────────────── */
+    canvas#c {
+      touch-action: none; /* let OrbitControls own all gestures on the canvas */
+    }
+
+    button {
+      touch-action: manipulation; /* no double-tap zoom delay */
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Mobile-only controls, hidden on desktop */
+    #back-btn,
+    #gizmo-wrap,
+    .panel-head {
+      display: none;
+    }
+
+    #gizmo {
+      position: static;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    @media (max-width: 640px), (hover: none) and (pointer: coarse) {
+      #tip {
+        display: none !important;
+      }
+
+      /* Top left: single back button */
+      body.in-game #back-btn {
+        display: flex;
+      }
+
+      #back-btn {
+        position: fixed;
+        top: calc(12px + env(safe-area-inset-top));
+        left: 12px;
+        z-index: 20;
+        width: 46px;
+        height: 46px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid rgba(80, 195, 255, 0.3);
+        background: rgba(5, 12, 28, 0.85);
+        backdrop-filter: blur(12px);
+        color: #fff;
+        font-size: 22px;
+        font-weight: 700;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+      }
+
+      /* Lower left: collapsible game panel */
+      #panel {
+        top: auto;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        left: 12px;
+        width: min(250px, calc(100vw - 24px - 150px));
+        padding: 10px;
+        border-radius: 16px;
+      }
+
+      #panel.collapsed {
+        width: auto;
+        padding: 6px 6px 6px 14px;
+      }
+
+      #panel .title,
+      #panel .sub,
+      #panel hr,
+      #panel .hints,
+      #btn-keymode,
+      #nbtn,
+      .cbox.score-box {
+        display: none;
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+      }
+
+      #panel:not(.collapsed) .panel-head {
+        margin-bottom: 8px;
+      }
+
+      #panel.collapsed .panel-body {
+        display: none;
+      }
+
+      .ph-score {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.45);
+        white-space: nowrap;
+      }
+
+      .ph-score b {
+        font-size: 20px;
+        letter-spacing: 0;
+        color: rgba(80, 195, 255, 0.95);
+        margin-left: 6px;
+      }
+
+      #panel-toggle {
+        width: 34px;
+        height: 34px;
+        flex: none;
+        border-radius: 10px;
+        border: 1px solid rgba(80, 195, 255, 0.3);
+        background: rgba(80, 195, 255, 0.1);
+        color: #fff;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .counts {
+        grid-template-columns: 1fr;
+        margin-bottom: 8px;
+      }
+
+      .cbox {
+        padding: 5px;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .cv {
+        font-size: 16px;
+      }
+
+      .cl {
+        margin-top: 0;
+      }
+
+      .actions-wrap {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .actions-wrap .panel-actions {
+        display: contents;
+      }
+
+      .action-btn {
+        margin: 0;
+        padding: 10px 2px;
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Lower right: mini cube + six spheres controller */
+      body.in-game #gizmo-wrap {
+        display: block;
+      }
+
+      #gizmo-wrap {
+        position: fixed;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 10;
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(5, 12, 28, 0.55), rgba(5, 12, 28, 0.85));
+        border: 1px solid rgba(80, 195, 255, 0.25);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+      }
+
+      /* Menus and modals sized for phones */
+      .menu-box {
+        padding: 32px 20px;
+      }
+
+      .m-title {
+        font-size: 34px;
+      }
+
+      .m-sub {
+        letter-spacing: 2px;
+        margin-bottom: 24px;
+      }
+
+      .m-best {
+        margin: -10px 0 22px;
+      }
+
+      .m-btn {
+        padding: 12px 6px;
+        font-size: 13px;
+        white-space: normal;
+      }
+
+      .modal-box {
+        padding: 32px 22px 26px;
+      }
+
+      .wname {
+        font-size: 30px;
+      }
+
+      .lname {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ── Main Menu Overlay ────────────────────────────────────────── -->
+  <div id="menu-overlay">
+    <div class="menu-box">
+      <div class="m-title">2048 3D</div>
+      <div class="m-sub">Immersive 3D Spatial Puzzle</div>
+      <div class="m-best">🏆 High Score <b id="menu-best">0</b></div>
+
+      <div class="m-section">
+        <div class="m-label">Cube Dimensions</div>
+        <div class="btn-group" id="size-group">
+          <button class="m-btn sz active" data-v="3">3 × 3 × 3</button>
+          <button class="m-btn sz" data-v="4">4 × 4 × 4</button>
+          <button class="m-btn sz" data-v="5">5 × 5 × 5</button>
+        </div>
+      </div>
+
+      <div class="m-section">
+        <div class="m-label">Game Mode</div>
+        <div class="btn-group" id="mode-group">
+          <button class="m-btn md active" data-v="2048">Standard (2048)</button>
+          <button class="m-btn md" data-v="endless">Endless</button>
+        </div>
+      </div>
+
+      <button id="btn-resume">▶ Resume Game<small id="resume-info"></small></button>
+      <button id="btn-start">Start Game</button>
+    </div>
+  </div>
+
+  <canvas id="c"></canvas>
+
+  <!-- ── Side HUD Panel ───────────────────────────────────────────── -->
+  <button id="back-btn" aria-label="Back to main menu">←</button>
+
+  <div id="panel">
+    <!-- Mobile-only header: always shows the score; tap to collapse / expand -->
+    <div class="panel-head" id="panel-head">
+      <span class="ph-score">Score<b id="ph-score-val">0</b></span>
+      <button id="panel-toggle" aria-label="Collapse panel">▾</button>
+    </div>
+
+    <div class="panel-body">
+    <div class="title">2048 3D</div>
+    <div class="sub" id="panel-sub-txt">3D Grid · 3×3×3</div>
+
+    <div class="counts">
+      <div class="cbox score-box">
+        <div class="cv" id="score-val">0</div>
+        <div class="cl">Score</div>
+      </div>
+      <div class="cbox">
+        <div class="cv" id="best-val">0</div>
+        <div class="cl">Best</div>
+      </div>
+    </div>
+
+    <div class="actions-wrap">
+      <div class="panel-actions">
+        <button class="action-btn" id="btn-undo" title="Undo Last Move">↩ Undo</button>
+        <button class="action-btn" id="btn-reset" title="Restart Game">🔄 Reset</button>
+      </div>
+
+      <div class="panel-actions">
+        <button class="action-btn" id="btn-cam" title="Reset Camera View">🎥 View</button>
+        <button class="action-btn" id="btn-sound" title="Toggle Audio FX">🔊 Sound</button>
+      </div>
+
+      <div class="panel-actions">
+        <button class="action-btn" id="btn-auto" title="Let the computer play (Key: P)">🤖 Auto Play</button>
+        <button class="action-btn" id="btn-speed" title="Auto play speed">⏩ Speed 1×</button>
+      </div>
+
+      <button class="action-btn keymode-btn" id="btn-keymode"
+        title="Follow Camera: WASD/QE slide relative to your view. Fixed: they always slide along the same cube axes. (Key: K)">🧭 Keys: Follow Camera</button>
+
+      <button class="action-btn" id="nbtn">Main Menu</button>
+    </div>
+
+    <hr>
+    <div class="hints">
+      <span>Click Sphere</span> — Slide to that side<br>
+      <span>Drag</span> — Rotate View<br>
+      <span>Scroll</span> — Zoom<br>
+      <span>WASD / Arrows</span> — XY Slide<br>
+      <span>Q / E</span> — In / Out Slide<br>
+      <span>K</span> — Toggle Camera / Fixed Keys<br>
+      <span>P</span> — Toggle Auto Play
+    </div>
+    </div>
+  </div>
+
+  <!-- Mobile-only mini controller: mirrors the camera, tap a sphere to slide -->
+  <div id="gizmo-wrap">
+    <canvas id="gizmo"></canvas>
+  </div>
+
+  <div id="tip">Click a sphere or use WASD + Q/E to slide tiles</div>
+
+  <!-- ── Win Modal Box ───────────────────────────────────────────── -->
+  <div class="modal-box" id="winbox">
+    <button class="modal-close" id="wbtn-close">&times;</button>
+    <div class="wcrown">🏆</div>
+    <div class="wtitle">Victory!</div>
+    <div class="wname">2048 Reached!</div>
+    <div class="wsub">Congratulations! You created a 2048 tile!</div>
+    <div class="modal-btns">
+      <button class="wbtn" id="wbtn-continue">Keep Playing</button>
+      <button class="secbtn" id="wbtn-menu">Main Menu</button>
+    </div>
+  </div>
+
+  <!-- ── Game Over Modal Box ──────────────────────────────────────── -->
+  <div class="modal-box" id="losebox">
+    <button class="modal-close" id="lbtn-close">&times;</button>
+    <div class="wcrown">🧩</div>
+    <div class="ltitle">No Moves Remaining</div>
+    <div class="lname">Game Over</div>
+    <div class="wsub" id="lose-sub">Score: 0</div>
+    <div class="modal-btns">
+      <button class="lbtn" id="lbtn-restart">Try Again</button>
+      <button class="secbtn" id="lbtn-menu">Main Menu</button>
+    </div>
+  </div>
+
+  <!-- ── Three.js & OrbitControls Importmap ─────────────────────── -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.158.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Touch-only device (phone / tablet): no hover, no keyboard hints
+    const IS_TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (IS_TOUCH) {
+      document.getElementById('tip').textContent = 'Tap a sphere to slide · Drag to rotate · Pinch to zoom';
+    }
+
+    // ── Configuration State ─────────────────────────────────────────
+    let N = 3;
+    let H = (N - 1) / 2;
+    let targetMode = '2048'; // '2048' or 'endless'
+    let soundEnabled = true;
+
+    let pendingN = 3;
+    let pendingMode = '2048';
+
+    // UI Menu Handlers
+    document.querySelectorAll('.m-btn.sz').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.m-btn.sz').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        pendingN = parseInt(b.dataset.v);
+      };
+    });
+
+    document.querySelectorAll('.m-btn.md').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('.m-btn.md').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        pendingMode = b.dataset.v;
+      };
+    });
+
+    // ── Screens: Home Menu ⇄ Game ──────────────────────────────────
+    function showGame() {
+      document.getElementById('menu-overlay').style.display = 'none';
+      document.getElementById('panel').style.display = 'block';
+      document.getElementById('tip').style.display = 'block';
+      document.body.classList.add('in-game');
+      resizeGizmo();
+      updateViewOffset();
+      autoCollapseOnce();
+    }
+
+    function showMenu() {
+      setAutoPlay(false);
+      document.getElementById('menu-overlay').style.display = 'flex';
+      document.getElementById('panel').style.display = 'none';
+      document.getElementById('tip').style.display = 'none';
+      document.getElementById('winbox').style.display = 'none';
+      document.getElementById('losebox').style.display = 'none';
+      document.body.classList.remove('in-game');
+      updateViewOffset();
+      refreshMenu();
+    }
+
+    // High score + Resume button (shown when an unfinished game exists)
+    function refreshMenu() {
+      document.getElementById('menu-best').textContent = bestScore;
+      const saved = gameActive ? currentSave() : loadSave();
+      const resumeBtn = document.getElementById('btn-resume');
+      resumeBtn.style.display = saved ? 'block' : 'none';
+      document.getElementById('btn-start').textContent = saved ? 'New Game' : 'Start Game';
+      if (saved) {
+        const modeTxt = saved.mode === 'endless' ? 'Endless' : 'Standard';
+        document.getElementById('resume-info').textContent =
+          `${saved.N}×${saved.N}×${saved.N} · ${modeTxt} · Score ${saved.score}`;
+      }
+    }
+
+    function applyConfig(n, mode) {
+      N = n;
+      H = (N - 1) / 2;
+      targetMode = mode;
+      document.getElementById('panel-sub-txt').textContent = `3D Grid · ${N}×${N}×${N}`;
+    }
+
+    document.getElementById('btn-start').onclick = () => {
+      applyConfig(pendingN, pendingMode);
+      showGame();
+      initGame();
+    };
+
+    document.getElementById('btn-resume').onclick = () => {
+      if (gameActive) {
+        showGame(); // game is still live in memory: keep camera + undo history
+        return;
+      }
+      const saved = loadSave();
+      if (!saved) return refreshMenu();
+      applyConfig(saved.N, saved.mode);
+      showGame();
+      initGame(saved);
+    };
+
+    document.getElementById('nbtn').onclick =
+    document.getElementById('back-btn').onclick =
+    document.getElementById('wbtn-menu').onclick =
+    document.getElementById('lbtn-menu').onclick = showMenu;
+
+    // Mobile panel: collapse to a one-line score bar / expand
+    function setPanelCollapsed(collapsed) {
+      document.getElementById('panel').classList.toggle('collapsed', collapsed);
+      const t = document.getElementById('panel-toggle');
+      t.textContent = collapsed ? '▴' : '▾';
+      t.setAttribute('aria-label', collapsed ? 'Expand panel' : 'Collapse panel');
+    }
+    // Auto-collapse once, 3s after the first game opens on this page load.
+    // After that the panel stays however the user leaves it.
+    let collapseTimer = null;
+    let firstShow = true;
+    function autoCollapseOnce() {
+      if (!firstShow) return;
+      firstShow = false;
+      if (MOBILE_MQ.matches) collapseTimer = setTimeout(() => setPanelCollapsed(true), 3000);
+    }
+
+    document.getElementById('panel-head').onclick = () => {
+      clearTimeout(collapseTimer); // user took over
+      setPanelCollapsed(!document.getElementById('panel').classList.contains('collapsed'));
+    };
+
+    document.getElementById('wbtn-close').onclick = () => { document.getElementById('winbox').style.display = 'none'; };
+    document.getElementById('lbtn-close').onclick = () => { document.getElementById('losebox').style.display = 'none'; };
+    document.getElementById('wbtn-continue').onclick = () => { document.getElementById('winbox').style.display = 'none'; };
+    document.getElementById('lbtn-restart').onclick = () => {
+      document.getElementById('losebox').style.display = 'none';
+      initGame();
+    };
+
+    document.getElementById('btn-reset').onclick = () => { initGame(); };
+    document.getElementById('btn-undo').onclick = () => { undoMove(); };
+    document.getElementById('btn-cam').onclick = () => { resetCamera(); };
+    document.getElementById('btn-sound').onclick = () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+    };
+
+    // ── Web Audio API Synthesizer ──────────────────────────────────
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playSound(type, val = 2) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'slide') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === 'merge') {
+        const step = Math.log2(val);
+        const freq = 220 * Math.pow(1.05946, (step * 2) % 24);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'spawn') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.05);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.connect(g); g.connect(audioCtx.destination);
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, now + i * 0.08);
+          g.gain.setValueAtTime(0.15, now + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.3);
+          o.start(now + i * 0.08);
+          o.stop(now + i * 0.08 + 0.3);
+        });
+      } else if (type === 'lose') {
+        [300, 260, 220, 180].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.connect(g); g.connect(audioCtx.destination);
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f, now + i * 0.1);
+          g.gain.setValueAtTime(0.12, now + i * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.18);
+          o.start(now + i * 0.1);
+          o.stop(now + i * 0.1 + 0.18);
+        });
+      }
+    }
+
+    // ── Three.js World Setup ────────────────────────────────────────
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xcceeff);
+
+    const cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 500);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const oc = new OrbitControls(cam, renderer.domElement);
+    oc.enablePan = false;
+    oc.enableDamping = true;
+    oc.dampingFactor = 0.07;
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xb0ccf0, 0.85));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.4);
+    dl.position.set(15, 25, 20);
+    dl.castShadow = true;
+    dl.shadow.mapSize.width = 1024;
+    dl.shadow.mapSize.height = 1024;
+    dl.shadow.camera.near = 1;
+    dl.shadow.camera.far = 80;
+    dl.shadow.camera.left = -15;
+    dl.shadow.camera.right = 15;
+    dl.shadow.camera.top = 15;
+    dl.shadow.camera.bottom = -15;
+    dl.shadow.radius = 4;
+    scene.add(dl);
+
+    const pl2 = new THREE.PointLight(0xa070ff, 2, 120);
+    pl2.position.set(-18, -12, -16);
+    scene.add(pl2);
+
+    let gridGroup = new THREE.Group();
+    scene.add(gridGroup);
+
+    // Portrait screens are narrow, so pull the camera back until the cube + spheres fit
+    function portraitFit() {
+      return Math.max(1, 1 / (cam.aspect * 1.3));
+    }
+
+    // On mobile the bottom of the screen is covered by the panel + mini controller,
+    // so shift the projection to center the cube in the free space above them.
+    function updateViewOffset() {
+      const wrap = document.getElementById('gizmo-wrap');
+      const top = wrap.getBoundingClientRect().top;
+      if (!document.body.classList.contains('in-game') || !top) {
+        cam.clearViewOffset();
+        return;
+      }
+      const topReserved = 12;
+      const bottomReserved = innerHeight - top + 8;
+      const shift = Math.max(0, (bottomReserved - topReserved) / 2);
+      cam.setViewOffset(innerWidth, innerHeight, 0, shift, innerWidth, innerHeight);
+    }
+
+    function resetCamera() {
+      const dist = N * 2.2 * portraitFit();
+      cam.position.set(dist * 0.9, dist * 0.7, dist * 1.1);
+      oc.target.set(0, 0, 0);
+      oc.minDistance = N * 1.1;
+      oc.maxDistance = N * 5.0 * portraitFit();
+      oc.update();
+    }
+
+    // ── Tile Texture Cache ──────────────────────────────────────────
+    const textureCache = {};
+    const tileColors = {
+      2: { bg: '#eee4da', text: '#776e65' },
+      4: { bg: '#ede0c8', text: '#776e65' },
+      8: { bg: '#f2b179', text: '#ffffff' },
+      16: { bg: '#f59563', text: '#ffffff' },
+      32: { bg: '#f67c5f', text: '#ffffff' },
+      64: { bg: '#f65e3b', text: '#ffffff' },
+      128: { bg: '#edcf72', text: '#ffffff' },
+      256: { bg: '#edcc61', text: '#ffffff' },
+      512: { bg: '#edc850', text: '#ffffff' },
+      1024: { bg: '#edc53f', text: '#ffffff' },
+      2048: { bg: '#edc22e', text: '#ffffff' },
+      4096: { bg: '#a070ff', text: '#ffffff' },
+      8192: { bg: '#50c8ff', text: '#ffffff' },
+      16384: { bg: '#ff3b80', text: '#ffffff' }
+    };
+
+    function getTileTexture(value) {
+      if (textureCache[value]) return textureCache[value];
+
+      const sz = 256;
+      const cv = document.createElement('canvas');
+      cv.width = sz; cv.height = sz;
+      const ctx = cv.getContext('2d');
+
+      const col = tileColors[value] || { bg: '#3c3a32', text: '#ffffff' };
+
+      // Background rounded rectangle
+      const grad = ctx.createLinearGradient(0, 0, sz, sz);
+      grad.addColorStop(0, col.bg);
+      grad.addColorStop(1, shadeColor(col.bg, -20));
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      const r = 24;
+      ctx.moveTo(r, 0);
+      ctx.arcTo(sz, 0, sz, sz, r);
+      ctx.arcTo(sz, sz, 0, sz, r);
+      ctx.arcTo(0, sz, 0, 0, r);
+      ctx.arcTo(0, 0, sz, 0, r);
+      ctx.closePath();
+      ctx.fill();
+
+      // Border highlight
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.stroke();
+
+      // Text label
+      ctx.fillStyle = col.text;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let fontSize = 110;
+      if (value >= 100 && value < 1000) fontSize = 85;
+      else if (value >= 1000 && value < 10000) fontSize = 65;
+      else if (value >= 10000) fontSize = 48;
+
+      ctx.font = `900 ${fontSize}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.shadowColor = 'rgba(0,0,0,0.3)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 4;
+      ctx.fillText(value.toString(), sz / 2, sz / 2);
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      textureCache[value] = tex;
+      return tex;
+    }
+
+    function shadeColor(color, percent) {
+      let R = parseInt(color.substring(1, 3), 16);
+      let G = parseInt(color.substring(3, 5), 16);
+      let B = parseInt(color.substring(5, 7), 16);
+
+      R = parseInt(R * (100 + percent) / 100);
+      G = parseInt(G * (100 + percent) / 100);
+      B = parseInt(B * (100 + percent) / 100);
+
+      R = (R < 255) ? R : 255;
+      G = (G < 255) ? G : 255;
+      B = (B < 255) ? B : 255;
+
+      const RR = ((R.toString(16).length === 1) ? "0" + R.toString(16) : R.toString(16));
+      const GG = ((G.toString(16).length === 1) ? "0" + G.toString(16) : G.toString(16));
+      const BB = ((B.toString(16).length === 1) ? "0" + B.toString(16) : B.toString(16));
+
+      return "#" + RR + GG + BB;
+    }
+
+    // ── 2048 Game Engine State ─────────────────────────────────────
+    let board = [];
+    let tileMeshes = {}; // id -> Mesh
+    let nextTileId = 1;
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('2048_3d_best') || '0');
+    let isAnimating = false;
+    let hasWon = false;
+    let undoStack = [];
+
+    const ci = (x, y, z) => x * N * N + y * N + z;
+    const gridToWorld = (x, y, z) => new THREE.Vector3((x - H) * 1.15, (y - H) * 1.15, (z - H) * 1.15);
+
+    let gameGen = 0;
+
+    // Direction spheres: clicking one slides all tiles toward that face
+    const SPHERE_DIRS = [
+      { dir: 'right', axis: [1, 0, 0], color: 0xff5a5a },
+      { dir: 'left', axis: [-1, 0, 0], color: 0xff5a5a },
+      { dir: 'up', axis: [0, 1, 0], color: 0x4cd964 },
+      { dir: 'down', axis: [0, -1, 0], color: 0x4cd964 },
+      { dir: 'out', axis: [0, 0, 1], color: 0x50a8ff },
+      { dir: 'in', axis: [0, 0, -1], color: 0x50a8ff }
+    ];
+
+    // Screen-relative controls (keyboard / swipe) and the key shown for each
+    const SCREEN_KEYS = {
+      right: { key: 'D', alt: '→' },
+      left: { key: 'A', alt: '←' },
+      up: { key: 'W', alt: '↑' },
+      down: { key: 'S', alt: '↓' },
+      in: { key: 'Q', alt: 'IN' },
+      out: { key: 'E', alt: 'OUT' }
+    };
+
+    // Grid axis index → [negative dir, positive dir]
+    const AXIS_DIRS = [['left', 'right'], ['down', 'up'], ['in', 'out']];
+    const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up', in: 'out', out: 'in' };
+    const FIXED_MAP = { left: 'left', right: 'right', up: 'up', down: 'down', in: 'in', out: 'out' };
+
+    let keyMode = 'camera';
+    // Touch devices always use camera-relative labels (the arrows show on-screen direction)
+    if (!IS_TOUCH) {
+      try { keyMode = localStorage.getItem('2048_3d_keymode') || 'camera'; } catch (e) { }
+    }
+
+    const _v = new THREE.Vector3();
+    function camAxis(x, y, z) {
+      return _v.set(x, y, z).applyQuaternion(cam.quaternion).toArray();
+    }
+
+    // Grid axis (not already used) most aligned with a camera vector
+    function closestAxis(vec, used) {
+      let best = -1;
+      for (let i = 0; i < 3; i++) {
+        if (used.includes(i)) continue;
+        if (best < 0 || Math.abs(vec[i]) > Math.abs(vec[best])) best = i;
+      }
+      used.push(best);
+      return AXIS_DIRS[best][vec[best] > 0 ? 1 : 0];
+    }
+
+    // Screen control → grid direction for the current camera view
+    function getKeyMap() {
+      if (keyMode === 'fixed') return FIXED_MAP;
+      const used = [];
+      const right = closestAxis(camAxis(1, 0, 0), used);
+      const up = closestAxis(camAxis(0, 1, 0), used);
+      const into = closestAxis(camAxis(0, 0, -1), used);
+      return {
+        right, left: OPPOSITE[right],
+        up, down: OPPOSITE[up],
+        in: into, out: OPPOSITE[into]
+      };
+    }
+
+    function moveScreen(screenDir) {
+      move(getKeyMap()[screenDir]);
+    }
+
+    // One label texture per key, swapped onto spheres as the mapping changes
+    const keyLabelTextures = {};
+    function getKeyLabelTexture(screenDir) {
+      if (keyLabelTextures[screenDir]) return keyLabelTextures[screenDir];
+      const { key, alt } = SCREEN_KEYS[screenDir];
+      const sz = 128;
+      const cv = document.createElement('canvas');
+      cv.width = sz; cv.height = sz;
+      const ctx = cv.getContext('2d');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 6;
+      if (IS_TOUCH) {
+        // No keyboard: show just the on-screen direction
+        const arrow = alt.length === 1;
+        ctx.font = `900 ${arrow ? 72 : 38}px 'Segoe UI', system-ui, sans-serif`;
+        ctx.fillText(alt, sz / 2, sz / 2);
+      } else {
+        ctx.font = `900 64px 'Segoe UI', system-ui, sans-serif`;
+        ctx.fillText(key, sz / 2, sz / 2 - 10);
+        ctx.font = `700 26px 'Segoe UI', system-ui, sans-serif`;
+        ctx.fillText(alt, sz / 2, sz / 2 + 36);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      keyLabelTextures[screenDir] = tex;
+      return tex;
+    }
+
+    // Camera-facing key label drawn on each sphere
+    function makeKeyLabel() {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      sprite.scale.setScalar(0.62);
+      sprite.renderOrder = 10;
+      return sprite;
+    }
+
+    // Show on each sphere the key that currently slides toward it
+    function updateSphereLabels() {
+      const map = getKeyMap();
+      [...dirSpheres, ...gizmoSpheres].forEach(s => {
+        const screenDir = Object.keys(map).find(k => map[k] === s.userData.dir);
+        if (s.userData.labelDir === screenDir) return;
+        s.userData.labelDir = screenDir;
+        s.userData.label.material.map = getKeyLabelTexture(screenDir);
+        s.userData.label.material.needsUpdate = true;
+      });
+    }
+
+    function setKeyMode(mode) {
+      keyMode = mode;
+      try { localStorage.setItem('2048_3d_keymode', mode); } catch (e) { }
+      const btn = document.getElementById('btn-keymode');
+      btn.textContent = mode === 'camera' ? '🧭 Keys: Follow Camera' : '📌 Keys: Fixed Axes';
+      btn.classList.toggle('on', mode === 'camera');
+      updateSphereLabels();
+    }
+    const sphereGeo = new THREE.SphereGeometry(0.32, 32, 24);
+    // Invisible, larger sphere used for picking so taps don't need to be exact
+    const sphereHitGeo = new THREE.SphereGeometry(IS_TOUCH ? 0.6 : 0.4, 12, 8);
+    const sphereHitMat = new THREE.MeshBasicMaterial({ visible: false });
+    let dirSpheres = [];
+    let sphereHitMeshes = [];
+    let hoveredSphere = null;
+
+    function removeTileMesh(mesh) {
+      cancelAnims(mesh);
+      gridGroup.remove(mesh);
+      mesh.material.dispose();
+    }
+
+    function cancelAnims(mesh) {
+      for (let i = anims.length - 1; i >= 0; i--) {
+        if (anims[i].mesh === mesh) anims.splice(i, 1);
+      }
+    }
+
+    // ── Saved Game (for Resume) ─────────────────────────────────────
+    const SAVE_KEY = '2048_3d_save';
+    let gameActive = false; // a live, unfinished game exists in memory
+
+    function currentSave() {
+      return {
+        N, mode: targetMode, score, hasWon,
+        vals: board.map(t => t ? t.val : 0)
+      };
+    }
+
+    function saveGame() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(currentSave())); } catch (e) { }
+    }
+
+    function clearSave() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
+    }
+
+    function loadSave() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (s && [3, 4, 5].includes(s.N) && Array.isArray(s.vals) && s.vals.length === s.N ** 3) return s;
+      } catch (e) { }
+      return null;
+    }
+
+    function initGame(saved = null) {
+      gameGen++;
+      anims.length = 0;
+      document.getElementById('winbox').style.display = 'none';
+      document.getElementById('losebox').style.display = 'none';
+
+      // Clear 3D Scene Tiles & Cage
+      Object.values(tileMeshes).forEach(m => m.material.dispose());
+      scene.remove(gridGroup);
+      gridGroup = new THREE.Group();
+      scene.add(gridGroup);
+
+      // Reset variables
+      board = new Array(N * N * N).fill(null);
+      tileMeshes = {};
+      nextTileId = 1;
+      score = saved ? saved.score : 0;
+      hasWon = saved ? saved.hasWon : false;
+      isAnimating = false;
+      undoStack = [];
+
+      updateScoreUI();
+      resetCamera();
+
+      // Build 3D Outer Cage Lines
+      const sizeWorld = (N - 1) * 1.15;
+      const boxGeo = new THREE.BoxGeometry(sizeWorld + 1.1, sizeWorld + 1.1, sizeWorld + 1.1);
+      const edgesGeo = new THREE.EdgesGeometry(boxGeo);
+      gridGroup.add(new THREE.LineSegments(edgesGeo, new THREE.LineBasicMaterial({ color: 0x002255, transparent: true, opacity: 0.6 })));
+
+      // Build Grid Cell Dividers
+      const linePos = [];
+      const halfW = (sizeWorld + 1.1) / 2;
+      for (let i = 0; i <= N; i++) {
+        const offset = -halfW + (i / N) * (sizeWorld + 1.1);
+        for (let j = 0; j <= N; j++) {
+          const offset2 = -halfW + (j / N) * (sizeWorld + 1.1);
+          // X-parallel lines
+          linePos.push(-halfW, offset, offset2, halfW, offset, offset2);
+          // Y-parallel lines
+          linePos.push(offset, -halfW, offset2, offset, halfW, offset2);
+          // Z-parallel lines
+          linePos.push(offset, offset2, -halfW, offset, offset2, halfW);
+        }
+      }
+      const gridLinesGeo = new THREE.BufferGeometry();
+      gridLinesGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3));
+      gridGroup.add(new THREE.LineSegments(gridLinesGeo, new THREE.LineBasicMaterial({ color: 0x004488, transparent: true, opacity: 0.25 })));
+
+      // Build 6 clickable direction spheres, one per cube face
+      dirSpheres = [];
+      sphereHitMeshes = [];
+      const sphereDist = halfW + 0.9;
+      SPHERE_DIRS.forEach(d => {
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: d.color,
+          emissive: d.color,
+          emissiveIntensity: 0.25,
+          roughness: 0.2,
+          clearcoat: 1.0,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false
+        });
+        const s = new THREE.Mesh(sphereGeo, mat);
+        s.position.set(d.axis[0] * sphereDist, d.axis[1] * sphereDist, d.axis[2] * sphereDist);
+        s.userData.dir = d.dir;
+        const hit = new THREE.Mesh(sphereHitGeo, sphereHitMat);
+        hit.userData.sphere = s;
+        s.add(hit);
+        sphereHitMeshes.push(hit);
+        s.userData.label = makeKeyLabel();
+        s.add(s.userData.label);
+        gridGroup.add(s);
+        dirSpheres.push(s);
+      });
+      updateSphereLabels();
+
+      if (saved) {
+        // Rebuild the saved board
+        saved.vals.forEach((v, i) => {
+          if (!v) return;
+          const tile = {
+            id: nextTileId++, val: v,
+            x: Math.floor(i / (N * N)), y: Math.floor(i / N) % N, z: i % N,
+            scale: 0.01
+          };
+          board[i] = tile;
+          createTileMesh(tile);
+        });
+      } else {
+        // Spawn initial 2 tiles
+        spawnTile();
+        spawnTile();
+      }
+
+      gameActive = true;
+      saveGame();
+    }
+
+    function spawnTile() {
+      const emptyCells = [];
+      for (let i = 0; i < N * N * N; i++) {
+        if (!board[i]) emptyCells.push(i);
+      }
+      if (emptyCells.length === 0) return;
+
+      const randomIndex = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      const val = Math.random() < 0.9 ? 2 : 4;
+      const x = Math.floor(randomIndex / (N * N));
+      const y = Math.floor(randomIndex / N) % N;
+      const z = randomIndex % N;
+
+      const tileObj = {
+        id: nextTileId++,
+        val: val,
+        x: x,
+        y: y,
+        z: z,
+        scale: 0.01
+      };
+
+      board[randomIndex] = tileObj;
+      createTileMesh(tileObj);
+      playSound('spawn');
+    }
+
+    const cubeGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96);
+
+    function createTileMesh(tileObj, animate = true) {
+      const tex = getTileTexture(tileObj.val);
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: tex,
+        roughness: 0.15,
+        metalness: 0.05,
+        clearcoat: 0.8,
+        clearcoatRoughness: 0.1
+      });
+
+      const mesh = new THREE.Mesh(cubeGeo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const wPos = gridToWorld(tileObj.x, tileObj.y, tileObj.z);
+      mesh.position.copy(wPos);
+      mesh.scale.setScalar(tileObj.scale);
+
+      gridGroup.add(mesh);
+      tileMeshes[tileObj.id] = mesh;
+
+      // Animate spawn scaling
+      if (animate) anims.push({
+        type: 'scale',
+        mesh: mesh,
+        from: 0.01,
+        to: 1.0,
+        t: 0,
+        dur: 0.18
+      });
+    }
+
+    function updateScoreUI() {
+      document.getElementById('score-val').textContent = score;
+      document.getElementById('ph-score-val').textContent = score;
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('2048_3d_best', bestScore.toString());
+      }
+      document.getElementById('best-val').textContent = bestScore;
+    }
+
+    // ── Undo State Snapshot ─────────────────────────────────────────
+    function saveState() {
+      if (undoStack.length >= 20) undoStack.shift();
+      const boardCopy = board.map(t => t ? { id: t.id, val: t.val, x: t.x, y: t.y, z: t.z } : null);
+      undoStack.push({
+        board: boardCopy,
+        score: score,
+        hasWon: hasWon
+      });
+    }
+
+    function undoMove() {
+      if (isAnimating || undoStack.length === 0) return;
+      const state = undoStack.pop();
+
+      // Remove current meshes
+      Object.values(tileMeshes).forEach(m => removeTileMesh(m));
+      tileMeshes = {};
+      document.getElementById('losebox').style.display = 'none';
+
+      score = state.score;
+      hasWon = state.hasWon;
+      updateScoreUI();
+
+      board = state.board.map(t => {
+        if (!t) return null;
+        const newTile = { ...t, scale: 1.0 };
+        createTileMesh(newTile, false);
+        return newTile;
+      });
+
+      gameActive = true; // undo can revive a finished game
+      saveGame();
+    }
+
+    // ── Slide & Merge Logic (6 Directions) ─────────────────────────
+    function move(dirKey) {
+      if (isAnimating) return;
+
+      let dx = 0, dy = 0, dz = 0;
+      if (dirKey === 'left') dx = -1;
+      else if (dirKey === 'right') dx = 1;
+      else if (dirKey === 'up') dy = 1;
+      else if (dirKey === 'down') dy = -1;
+      else if (dirKey === 'in') dz = -1;
+      else if (dirKey === 'out') dz = 1;
+
+      saveState();
+
+      let moved = false;
+      let scoreGain = 0;
+      const newBoard = new Array(N * N * N).fill(null);
+      const moveAnims = [];
+      const mergeTilesToRemove = [];
+
+      // Determine lines based on direction
+      for (let a = 0; a < N; a++) {
+        for (let b = 0; b < N; b++) {
+          // Extract line of cell indices ordered target-first
+          const lineCoords = [];
+          for (let i = 0; i < N; i++) {
+            let x, y, z;
+            if (dx !== 0) {
+              x = dx > 0 ? (N - 1 - i) : i;
+              y = a; z = b;
+            } else if (dy !== 0) {
+              y = dy > 0 ? (N - 1 - i) : i;
+              x = a; z = b;
+            } else {
+              z = dz > 0 ? (N - 1 - i) : i;
+              x = a; y = b;
+            }
+            lineCoords.push({ x, y, z, idx: ci(x, y, z) });
+          }
+
+          // Process line tiles
+          const lineTiles = lineCoords.map(c => board[c.idx]).filter(t => t !== null);
+          const targetArray = [];
+          let lastMerged = false;
+
+          for (let t = 0; t < lineTiles.length; t++) {
+            const tile = lineTiles[t];
+            const lastTarget = targetArray[targetArray.length - 1];
+
+            if (lastTarget && lastTarget.tile.val === tile.val && !lastMerged) {
+              // Merge tile into lastTarget
+              lastTarget.mergedTile = tile;
+              lastTarget.newVal = tile.val * 2;
+              lastMerged = true;
+              scoreGain += lastTarget.newVal;
+              if (lastTarget.newVal >= 2048 && !hasWon && targetMode === '2048') {
+                hasWon = true;
+                setTimeout(showWin, 300);
+              }
+            } else {
+              targetArray.push({
+                tile: tile,
+                newVal: tile.val,
+                mergedTile: null
+              });
+              lastMerged = false;
+            }
+          }
+
+          // Assign new positions and record movements
+          for (let t = 0; t < targetArray.length; t++) {
+            const item = targetArray[t];
+            const targetCoord = lineCoords[t];
+            const primaryTile = item.tile;
+
+            // Check if primary moved
+            if (primaryTile.x !== targetCoord.x || primaryTile.y !== targetCoord.y || primaryTile.z !== targetCoord.z) {
+              moved = true;
+            }
+
+            const updatedTile = {
+              id: primaryTile.id,
+              val: item.newVal,
+              x: targetCoord.x,
+              y: targetCoord.y,
+              z: targetCoord.z,
+              scale: 1.0
+            };
+
+            newBoard[targetCoord.idx] = updatedTile;
+
+            // Primary tile slide animation
+            const pMesh = tileMeshes[primaryTile.id];
+            if (pMesh) {
+              moveAnims.push({
+                mesh: pMesh,
+                fromPos: pMesh.position.clone(),
+                toPos: gridToWorld(targetCoord.x, targetCoord.y, targetCoord.z),
+                tileObj: updatedTile,
+                oldVal: primaryTile.val,
+                newVal: item.newVal
+              });
+            }
+
+            // Merged tile slide animation (slides into same target then gets destroyed)
+            if (item.mergedTile) {
+              moved = true;
+              const mMesh = tileMeshes[item.mergedTile.id];
+              if (mMesh) {
+                moveAnims.push({
+                  mesh: mMesh,
+                  fromPos: mMesh.position.clone(),
+                  toPos: gridToWorld(targetCoord.x, targetCoord.y, targetCoord.z),
+                  isMergedSecondary: true
+                });
+                mergeTilesToRemove.push(item.mergedTile.id);
+              }
+            }
+          }
+        }
+      }
+
+      if (!moved) {
+        undoStack.pop(); // discard unsaved move state
+        return;
+      }
+
+      isAnimating = true;
+      board = newBoard;
+      score += scoreGain;
+      updateScoreUI();
+      playSound('slide');
+      if (scoreGain > 0) playSound('merge', scoreGain);
+
+      // Execute slide animations over 0.15s
+      const animStart = performance.now();
+      const animDur = autoPlay ? AUTO_SPEEDS[autoSpeed].anim : 140;
+
+      const myGen = gameGen;
+
+      function stepAnim(now) {
+        if (myGen !== gameGen) return; // game was reset mid-animation
+        const elapsed = now - animStart;
+        const progress = Math.min(elapsed / animDur, 1.0);
+        const easeT = easeOutCubic(progress);
+
+        moveAnims.forEach(a => {
+          a.mesh.position.lerpVectors(a.fromPos, a.toPos, easeT);
+        });
+
+        if (progress < 1.0) {
+          requestAnimationFrame(stepAnim);
+        } else {
+          // Cleanup merged secondary meshes
+          mergeTilesToRemove.forEach(id => {
+            if (tileMeshes[id]) {
+              removeTileMesh(tileMeshes[id]);
+              delete tileMeshes[id];
+            }
+          });
+
+          // Update textures & scale pop for merged primary tiles
+          moveAnims.forEach(a => {
+            if (!a.isMergedSecondary && a.newVal !== a.oldVal) {
+              a.mesh.material.map = getTileTexture(a.newVal);
+              a.mesh.material.needsUpdate = true;
+              cancelAnims(a.mesh);
+              anims.push({
+                type: 'scale_pop',
+                mesh: a.mesh,
+                t: 0,
+                dur: 0.15
+              });
+            }
+          });
+
+          isAnimating = false;
+          lastMoveDone = performance.now();
+
+          // Spawn new random tile after move finishes
+          spawnTile();
+
+          // Check Game Over condition
+          if (checkGameOver()) {
+            gameActive = false;
+            clearSave();
+            setTimeout(showGameOver, 400);
+          } else {
+            saveGame();
+          }
+        }
+      }
+
+      requestAnimationFrame(stepAnim);
+    }
+
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+    function checkGameOver() {
+      // 1. Check for empty cell
+      for (let i = 0; i < N * N * N; i++) {
+        if (!board[i]) return false;
+      }
+      // 2. Check for adjacent identical tiles
+      for (let x = 0; x < N; x++) {
+        for (let y = 0; y < N; y++) {
+          for (let z = 0; z < N; z++) {
+            const curVal = board[ci(x, y, z)].val;
+            const neighbors = [
+              [x + 1, y, z], [x - 1, y, z],
+              [x, y + 1, z], [x, y - 1, z],
+              [x, y, z + 1], [x, y, z - 1]
+            ];
+            for (const [nx, ny, nz] of neighbors) {
+              if (nx >= 0 && nx < N && ny >= 0 && ny < N && nz >= 0 && nz < N) {
+                if (board[ci(nx, ny, nz)].val === curVal) return false;
+              }
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+    // ── Auto Play AI ────────────────────────────────────────────────
+    // Two-move lookahead over a pure value grid, scored by empty cells,
+    // a gradient pulling big tiles toward one corner, and neighbor smoothness.
+    const GRID_DIRS = ['left', 'right', 'up', 'down', 'in', 'out'];
+    const AI_WEIGHTS = { empty: 60, grad: 0.5, smooth: 8 };
+    const AUTO_SPEEDS = [
+      { label: '1×', delay: 300, anim: 140 },
+      { label: '2×', delay: 120, anim: 100 },
+      { label: '4×', delay: 30, anim: 60 },
+      { label: 'Max', delay: 0, anim: 30 }
+    ];
+    let autoPlay = false;
+    let autoSpeed = 0;
+    let lastMoveDone = 0;
+
+    function slideValues(vals, dir) {
+      const out = new Array(N * N * N).fill(0);
+      let gain = 0, moved = false;
+      const axis = (dir === 'left' || dir === 'right') ? 0 : (dir === 'up' || dir === 'down') ? 1 : 2;
+      const pos = dir === 'right' || dir === 'up' || dir === 'out';
+      for (let a = 0; a < N; a++) {
+        for (let b = 0; b < N; b++) {
+          const idxs = [];
+          for (let i = 0; i < N; i++) {
+            const p = pos ? N - 1 - i : i;
+            idxs.push(axis === 0 ? ci(p, a, b) : axis === 1 ? ci(a, p, b) : ci(a, b, p));
+          }
+          const line = idxs.map(k => vals[k]).filter(v => v);
+          const merged = [];
+          for (let t = 0; t < line.length; t++) {
+            if (t + 1 < line.length && line[t] === line[t + 1]) {
+              merged.push(line[t] * 2); gain += line[t] * 2; t++;
+            } else merged.push(line[t]);
+          }
+          merged.forEach((v, t) => { out[idxs[t]] = v; });
+          for (let t = 0; t < N; t++) if (out[idxs[t]] !== vals[idxs[t]]) moved = true;
+        }
+      }
+      return { vals: out, gain, moved };
+    }
+
+    function evalBoard(vals) {
+      let empty = 0, grad = 0, smooth = 0;
+      for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) {
+        const v = vals[ci(x, y, z)];
+        if (!v) { empty++; continue; }
+        const l = Math.log2(v);
+        grad += l * l * (x + y + z);
+        for (const [nx, ny, nz] of [[x + 1, y, z], [x, y + 1, z], [x, y, z + 1]]) {
+          if (nx >= N || ny >= N || nz >= N) continue;
+          const nv = vals[ci(nx, ny, nz)];
+          if (nv) smooth -= Math.abs(l - Math.log2(nv));
+        }
+      }
+      return empty * AI_WEIGHTS.empty + grad * AI_WEIGHTS.grad + smooth * AI_WEIGHTS.smooth;
+    }
+
+    function bestMove(vals, depth = 2) {
+      let best = null, bestScore = -Infinity;
+      for (const d of GRID_DIRS) {
+        const r = slideValues(vals, d);
+        if (!r.moved) continue;
+        let s;
+        if (depth > 1) {
+          const next = bestMove(r.vals, depth - 1);
+          s = r.gain + (next.dir ? next.score : evalBoard(r.vals) - 1e6); // dead end: heavy penalty
+        } else {
+          s = r.gain + evalBoard(r.vals);
+        }
+        if (s > bestScore) { bestScore = s; best = d; }
+      }
+      return { dir: best, score: bestScore };
+    }
+
+    function autoTick(now) {
+      if (!autoPlay || isAnimating) return;
+      if (document.getElementById('menu-overlay').style.display !== 'none') return;
+      if (document.getElementById('winbox').style.display === 'block') return; // paused until closed
+      if (document.getElementById('losebox').style.display === 'block') return;
+      if (now - lastMoveDone < AUTO_SPEEDS[autoSpeed].delay) return;
+      const { dir } = bestMove(board.map(t => t ? t.val : 0));
+      if (dir) move(dir);
+    }
+
+    function setAutoPlay(on) {
+      autoPlay = on;
+      const btn = document.getElementById('btn-auto');
+      btn.textContent = on ? '⏸ Stop Auto' : '🤖 Auto Play';
+      btn.classList.toggle('on', on);
+    }
+
+    function cycleAutoSpeed() {
+      autoSpeed = (autoSpeed + 1) % AUTO_SPEEDS.length;
+      document.getElementById('btn-speed').textContent = `⏩ Speed ${AUTO_SPEEDS[autoSpeed].label}`;
+    }
+
+    function showWin() {
+      playSound('win');
+      document.getElementById('winbox').style.display = 'block';
+    }
+
+    function showGameOver() {
+      setAutoPlay(false);
+      playSound('lose');
+      document.getElementById('lose-sub').textContent = `Final Score: ${score} · Best: ${bestScore}`;
+      document.getElementById('losebox').style.display = 'block';
+    }
+
+    // ── Input Listeners ─────────────────────────────────────────────
+    // Keyboard Navigation
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('menu-overlay').style.display !== 'none') return;
+      if (document.getElementById('winbox').style.display === 'block') return;
+      if (document.getElementById('losebox').style.display === 'block') return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'arrowleft' || key === 'a') moveScreen('left');
+      else if (key === 'arrowright' || key === 'd') moveScreen('right');
+      else if (key === 'arrowup' || key === 'w') moveScreen('up');
+      else if (key === 'arrowdown' || key === 's') moveScreen('down');
+      else if (key === 'q' || key === 'pageup') moveScreen('in');
+      else if (key === 'e' || key === 'pagedown') moveScreen('out');
+      else if (key === 'u') undoMove();
+      else if (key === 'r') initGame();
+      else if (key === 'k') setKeyMode(keyMode === 'camera' ? 'fixed' : 'camera');
+      else if (key === 'p') setAutoPlay(!autoPlay);
+    });
+
+    // Direction Sphere Taps / Clicks
+    // A drag rotates the view and a pinch zooms, so neither counts as a tap.
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownX = 0, pointerDownY = 0;
+    const activePointers = new Set();
+    let multiTouch = false;
+
+    function pickSphere(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, cam);
+      const hits = raycaster.intersectObjects(sphereHitMeshes, false);
+      return hits.length ? hits[0].object.userData.sphere : null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      activePointers.add(e.pointerId);
+      if (activePointers.size === 1) {
+        multiTouch = false;
+        pointerDownX = e.clientX;
+        pointerDownY = e.clientY;
+      } else {
+        multiTouch = true;
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      activePointers.delete(e.pointerId);
+      if (e.pointerType !== 'mouse') {
+        hoveredSphere = null; // no hover state on touch
+      }
+      if (multiTouch) return;
+      const tapSlop = e.pointerType === 'mouse' ? 6 : 14;
+      if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > tapSlop) return;
+      if (document.getElementById('winbox').style.display === 'block') return;
+      if (document.getElementById('losebox').style.display === 'block') return;
+      const s = pickSphere(e);
+      if (s) move(s.userData.dir);
+    });
+
+    renderer.domElement.addEventListener('pointercancel', e => {
+      activePointers.delete(e.pointerId);
+      hoveredSphere = null;
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || e.buttons) return; // touch or dragging the camera
+      hoveredSphere = pickSphere(e);
+      renderer.domElement.style.cursor = hoveredSphere ? 'pointer' : '';
+    });
+
+
+    // ── Mobile Mini Controller (lower right) ───────────────────────
+    // A small cube + six spheres that mirrors the main camera. Tap a sphere
+    // to slide toward that face; drag to rotate the main view.
+    const MOBILE_MQ = matchMedia('(max-width: 640px), (hover: none) and (pointer: coarse)');
+    const gizmoCanvas = document.getElementById('gizmo');
+    const gizmoRenderer = new THREE.WebGLRenderer({ canvas: gizmoCanvas, antialias: true, alpha: true });
+    gizmoRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const gizmoScene = new THREE.Scene();
+    const gizmoCam = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+    gizmoScene.add(gizmoCam);
+    gizmoScene.add(new THREE.AmbientLight(0xffffff, 1.1));
+    const gizmoLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    gizmoLight.position.set(1, 2, 3);
+    gizmoCam.add(gizmoLight); // light follows the view
+
+    const gizmoCubeGeo = new THREE.BoxGeometry(1, 1, 1);
+    const gizmoCube = new THREE.Mesh(gizmoCubeGeo, new THREE.MeshStandardMaterial({
+      color: 0x8fb8ff, transparent: true, opacity: 0.35, roughness: 0.4
+    }));
+    gizmoCube.add(new THREE.LineSegments(new THREE.EdgesGeometry(gizmoCubeGeo),
+      new THREE.LineBasicMaterial({ color: 0xcfe6ff })));
+    gizmoScene.add(gizmoCube);
+
+    const gizmoHitGeo = new THREE.SphereGeometry(0.5, 12, 8);
+    const gizmoSpheres = [];
+    const gizmoHitMeshes = [];
+    SPHERE_DIRS.forEach(d => {
+      const s = new THREE.Mesh(sphereGeo, new THREE.MeshStandardMaterial({
+        color: d.color, emissive: d.color, emissiveIntensity: 0.35, roughness: 0.3
+      }));
+      s.position.set(d.axis[0] * 1.05, d.axis[1] * 1.05, d.axis[2] * 1.05);
+      s.userData.dir = d.dir;
+      s.userData.flash = 0;
+      s.userData.label = makeKeyLabel();
+      s.add(s.userData.label);
+      const hit = new THREE.Mesh(gizmoHitGeo, sphereHitMat);
+      hit.userData.sphere = s;
+      s.add(hit);
+      gizmoHitMeshes.push(hit);
+      gizmoScene.add(s);
+      gizmoSpheres.push(s);
+    });
+
+    function resizeGizmo() {
+      const w = gizmoCanvas.clientWidth, h = gizmoCanvas.clientHeight;
+      if (!w || !h) return; // hidden
+      gizmoRenderer.setSize(w, h, false);
+      gizmoCam.aspect = w / h;
+      gizmoCam.updateProjectionMatrix();
+    }
+
+    const _gOffset = new THREE.Vector3();
+    const _gToCam = new THREE.Vector3();
+    function renderGizmo() {
+      if (gizmoCanvas.width !== Math.floor(gizmoCanvas.clientWidth * gizmoRenderer.getPixelRatio())) resizeGizmo();
+      // Same viewing direction as the main camera
+      _gOffset.subVectors(cam.position, oc.target).normalize().multiplyScalar(4.8);
+      gizmoCam.position.copy(_gOffset);
+      gizmoCam.quaternion.copy(cam.quaternion);
+      gizmoSpheres.forEach(s => {
+        // Keep each label on the camera-facing surface of its sphere
+        _gToCam.subVectors(gizmoCam.position, s.position).normalize().multiplyScalar(0.34);
+        s.userData.label.position.copy(_gToCam);
+        s.userData.flash *= 0.85;
+        s.scale.setScalar(1 + s.userData.flash * 0.35);
+        s.material.emissiveIntensity = 0.35 + s.userData.flash * 0.8;
+      });
+      gizmoRenderer.render(gizmoScene, gizmoCam);
+    }
+
+    // Gizmo input: tap = slide, drag = orbit the main camera
+    const gizmoRay = new THREE.Raycaster();
+    const gizmoNdc = new THREE.Vector2();
+    const _spherical = new THREE.Spherical();
+    let gizmoDrag = null;
+
+    gizmoCanvas.addEventListener('pointerdown', e => {
+      gizmoCanvas.setPointerCapture(e.pointerId);
+      gizmoDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false };
+    });
+
+    gizmoCanvas.addEventListener('pointermove', e => {
+      if (!gizmoDrag || e.pointerId !== gizmoDrag.id) return;
+      const dx = e.clientX - gizmoDrag.x, dy = e.clientY - gizmoDrag.y;
+      gizmoDrag.x = e.clientX; gizmoDrag.y = e.clientY;
+      if (Math.hypot(e.clientX - gizmoDrag.x0, e.clientY - gizmoDrag.y0) > 10) gizmoDrag.moved = true;
+      if (!gizmoDrag.moved) return;
+      _gOffset.subVectors(cam.position, oc.target);
+      _spherical.setFromVector3(_gOffset);
+      _spherical.theta -= dx * 0.012;
+      _spherical.phi = THREE.MathUtils.clamp(_spherical.phi - dy * 0.012, 0.05, Math.PI - 0.05);
+      _gOffset.setFromSpherical(_spherical);
+      cam.position.copy(oc.target).add(_gOffset);
+      cam.lookAt(oc.target);
+    });
+
+    gizmoCanvas.addEventListener('pointerup', e => {
+      if (!gizmoDrag || e.pointerId !== gizmoDrag.id) return;
+      const wasDrag = gizmoDrag.moved;
+      gizmoDrag = null;
+      if (wasDrag) return;
+      if (document.getElementById('winbox').style.display === 'block') return;
+      if (document.getElementById('losebox').style.display === 'block') return;
+      const rect = gizmoCanvas.getBoundingClientRect();
+      gizmoNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      gizmoNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      gizmoRay.setFromCamera(gizmoNdc, gizmoCam);
+      const hits = gizmoRay.intersectObjects(gizmoHitMeshes, false);
+      if (!hits.length) return;
+      const s = hits[0].object.userData.sphere;
+      s.userData.flash = 1;
+      move(s.userData.dir);
+    });
+
+    gizmoCanvas.addEventListener('pointercancel', () => { gizmoDrag = null; });
+
+    // ── Render & Animation Loop ────────────────────────────────────
+    const anims = [];
+    const clock = new THREE.Clock();
+
+    (function renderLoop() {
+      requestAnimationFrame(renderLoop);
+      const delta = clock.getDelta();
+      const elapsed = clock.getElapsedTime();
+
+      oc.update();
+      autoTick(performance.now());
+
+      // Process mesh scale / pop animations
+      for (let i = anims.length - 1; i >= 0; i--) {
+        const a = anims[i];
+        a.t += delta / a.dur;
+        const p = Math.min(a.t, 1.0);
+
+        if (a.type === 'scale') {
+          a.mesh.scale.setScalar(a.from + (a.to - a.from) * easeOutCubic(p));
+        } else if (a.type === 'scale_pop') {
+          const pop = 1.0 + Math.sin(p * Math.PI) * 0.22;
+          a.mesh.scale.setScalar(pop);
+        }
+
+        if (a.t >= 1.0) anims.splice(i, 1);
+      }
+
+      // Direction spheres: gentle pulse, enlarge + glow on hover
+      updateSphereLabels();
+      dirSpheres.forEach((s, i) => {
+        const hovered = s === hoveredSphere;
+        const target = hovered ? 1.3 : 1.0 + Math.sin(elapsed * 2.5 + i) * 0.05;
+        s.scale.setScalar(s.scale.x + (target - s.scale.x) * 0.2);
+        s.material.emissiveIntensity = hovered ? 0.8 : 0.25;
+        s.material.opacity = hovered ? 1.0 : 0.85;
+      });
+
+      // Rotate directional lights slowly for subtle dynamic metallic sheen
+      dl.position.set(Math.cos(elapsed * 0.15) * 25, 25, Math.sin(elapsed * 0.15) * 25);
+
+      renderer.render(scene, cam);
+      if (document.body.classList.contains('in-game') && MOBILE_MQ.matches) renderGizmo();
+    })();
+
+    window.addEventListener('resize', () => {
+      cam.aspect = innerWidth / innerHeight;
+      cam.updateProjectionMatrix();
+      oc.maxDistance = N * 5.0 * portraitFit();
+      resizeGizmo();
+      updateViewOffset();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    document.getElementById('btn-keymode').onclick = () => setKeyMode(keyMode === 'camera' ? 'fixed' : 'camera');
+    setKeyMode(keyMode);
+    document.getElementById('btn-auto').onclick = () => setAutoPlay(!autoPlay);
+    document.getElementById('btn-speed').onclick = cycleAutoSpeed;
+
+    // Display menu overlay initially (with high score + Resume if a saved game exists)
+    document.getElementById('menu-overlay').style.display = 'flex';
+    refreshMenu();
+  </script>
+</body>
+
+</html>

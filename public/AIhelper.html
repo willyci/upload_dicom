@@ -239,6 +239,79 @@
 
         .mode-toggle button:not(.active):hover { color: var(--text); }
 
+        /* ── Translate direction bar ─────────────────────── */
+        .translate-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 20px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(91,135,255,0.06);
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .translate-bar.visible { display: flex; }
+
+        .lang-switch {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .lang-pill {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 12px;
+            color: var(--text);
+            font-size: 0.78rem;
+        }
+
+        #swap-lang-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 10px;
+            color: var(--accent);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #swap-lang-btn:hover {
+            border-color: var(--border-active);
+            background: rgba(91,135,255,0.14);
+        }
+
+        .pair-select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 8px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            cursor: pointer;
+            outline: none;
+        }
+        .pair-select:hover, .pair-select:focus { border-color: var(--border-active); }
+        .pair-select option { background: #1a1e2e; }
+
+        .marian-badge {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 3px 10px;
+        }
+
         /* ── Textarea ────────────────────────────────────── */
         #email-input {
             flex: 1; resize: none; background: transparent;
@@ -507,22 +580,31 @@
             </div>
         </div>
         <select id="model-select" aria-label="Select AI model">
+            <optgroup label="Translation (MarianMT · Fast CPU/WASM)">
+                <option value="MarianMT-EN-ES">MarianMT · Translate EN ↔ ES / 中文 — ~75 MB each</option>
+            </optgroup>
             <optgroup label="Small &amp; Fast">
-                <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen 2.5 · 0.5B — 398 MB</option>
+                <option value="Qwen3-0.6B-q4f16_1-MLC">Qwen 3 · 0.6B — 450 MB</option>
                 <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 · 1B — 880 MB</option>
                 <option value="SmolLM2-1.7B-Instruct-q4f16_1-MLC">SmolLM2 · 1.7B — 990 MB</option>
-                <option value="gemma-2b-it-q4f16_1-MLC">Gemma 1.1 · 2B — 1.5 GB</option>
+                <option value="Qwen3-1.7B-q4f16_1-MLC">Qwen 3 · 1.7B — 1.2 GB</option>
             </optgroup>
             <optgroup label="Balanced">
                 <option value="gemma-2-2b-it-q4f16_1-MLC">Gemma 2 · 2B — 1.5 GB</option>
                 <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC" selected>Llama 3.2 · 3B — 2.0 GB (default)</option>
+                <option value="Hermes-3-Llama-3.2-3B-q4f16_1-MLC">Hermes 3 (Llama 3.2) · 3B — 2.0 GB</option>
                 <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen 2.5 · 3B — 2.1 GB</option>
-                <option value="Phi-3.5-mini-instruct-q4f16_1-MLC">Phi 3.5 Mini · 3.8B — 2.2 GB</option>
+                <option value="Phi-4-mini-instruct-q4f16_1-MLC">Phi 4 Mini · 3.8B — 2.4 GB</option>
+                <option value="Qwen3-4B-q4f16_1-MLC">Qwen 3 · 4B — 2.6 GB</option>
             </optgroup>
             <optgroup label="Large (needs good GPU)">
+                <option value="Mistral-7B-Instruct-v0.3-q4f16_1-MLC">Mistral · 7B v0.3 — 4.5 GB</option>
                 <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC">Qwen 2.5 · 7B — 4.6 GB</option>
+                <option value="Qwen3-8B-q4f16_1-MLC">Qwen 3 · 8B — 5.0 GB</option>
+                <option value="Hermes-3-Llama-3.1-8B-q4f16_1-MLC">Hermes 3 (Llama 3.1) · 8B — 4.9 GB</option>
                 <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC">Llama 3.1 · 8B — 4.9 GB</option>
-                <option value="DeepSeek-R1-Distill-Qwen-7B-q4f16_1-MLC">DeepSeek R1 · 7B — 4.4 GB</option>
+                <option value="DeepSeek-R1-Distill-Qwen-7B-q4f16_1-MLC">DeepSeek R1 (Qwen) · 7B — 4.4 GB</option>
+                <option value="DeepSeek-R1-Distill-Llama-8B-q4f16_1-MLC">DeepSeek R1 (Llama) · 8B — 4.9 GB</option>
                 <option value="gemma-2-9b-it-q4f16_1-MLC">Gemma 2 · 9B — 5.7 GB</option>
             </optgroup>
             <optgroup label="Massive (16GB+ VRAM required)">
@@ -548,9 +630,23 @@
                     📝 Your Text <span class="badge">Input</span>
                 </div>
                 <div class="mode-toggle" role="group" aria-label="Input mode">
-                    <button id="mode-improve" class="active" title="Polish or fix existing text">✏️ Improve</button>
-                    <button id="mode-write"   title="Generate text from a brief or outline">✍️ Write</button>
+                    <button id="mode-improve"   class="active" title="Polish or fix existing text">✏️ Improve</button>
+                    <button id="mode-write"     title="Generate text from a brief or outline">✍️ Write</button>
+                    <button id="mode-translate" title="Translate English ↔ Spanish or English ↔ Chinese with MarianMT">🌐 Translate</button>
                 </div>
+            </div>
+
+            <div class="translate-bar" id="translate-bar">
+                <div class="lang-switch">
+                    <select id="lang-pair-select" class="pair-select" aria-label="Translation language pair" title="Choose language pair">
+                        <option value="es">🇺🇸 EN ↔ 🇪🇸 ES</option>
+                        <option value="zh">🇺🇸 EN ↔ 🇨🇳 中文</option>
+                    </select>
+                    <span class="lang-pill" id="src-lang-label">🇺🇸 English</span>
+                    <button id="swap-lang-btn" title="Swap translation direction (and move output to input)">⇄ Swap</button>
+                    <span class="lang-pill" id="tgt-lang-label">🇪🇸 Español</span>
+                </div>
+                <span class="marian-badge" id="marian-status-badge">MarianMT (opus-mt) · Offline</span>
             </div>
 
             <div class="input-toolbar">
@@ -611,12 +707,126 @@
 
     </main>
 
+    <!-- MarianMT translation worker source (started as a Blob worker; works on file:// and http) -->
+    <script type="text/plain" id="marian-worker-src">
+// MarianMT (English <-> Spanish / Chinese) translation worker for aihelper.html
+// Runs Transformers.js off the main thread so the page never freezes.
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js';
+
+env.allowLocalModels = false;
+env.useBrowserCache  = true;
+
+// Single-threaded WASM, no proxy worker: prevents ONNX Runtime from spawning
+// nested cross-origin workers (which Chrome refuses inside a worker).
+if (env.backends && env.backends.onnx) {
+    env.backends.onnx.logLevel = 'error';
+    if (env.backends.onnx.wasm) {
+        env.backends.onnx.wasm.numThreads = 1;
+        env.backends.onnx.wasm.proxy      = false;
+    }
+}
+
+// Silence noisy ONNX graph-cleanup / tokenizer warnings
+const _warn = console.warn;
+console.warn = function () {
+    const m = String(arguments[0] || '');
+    if (m.includes('CleanUnusedInitializersAndNodeArgs') ||
+        m.includes('content-length') ||
+        m.includes('MarianTokenizer')) return;
+    _warn.apply(console, arguments);
+};
+
+const MODELS = {
+    'en-es': 'Xenova/opus-mt-en-es',
+    'es-en': 'Xenova/opus-mt-es-en',
+    'en-zh': 'Xenova/opus-mt-en-zh',
+    'zh-en': 'Xenova/opus-mt-zh-en'
+};
+const pipes = {};
+
+function getPipe(dir, id) {
+    if (!pipes[dir]) {
+        pipes[dir] = pipeline('translation', MODELS[dir], {
+            session_options: { logSeverityLevel: 3 },
+            progress_callback: (p) => {
+                if (typeof p.progress === 'number') {
+                    self.postMessage({ id, type: 'progress', progress: p.progress, file: p.file || '' });
+                }
+            }
+        }).catch((e) => { pipes[dir] = null; throw e; });
+    }
+    return pipes[dir];
+}
+
+function splitSentences(line) {
+    const parts = line.match(/[^.!?。！？]+[.!?。！？]+["')\]」』”’]*\s*|[^.!?。！？]+$/g);
+    return (parts || [line]).map((s) => s.trim()).filter(Boolean);
+}
+
+self.onmessage = async (e) => {
+    const d = e.data;
+    try {
+        const translator = await getPipe(d.dir, d.id);
+        if (d.type === 'load') {
+            self.postMessage({ id: d.id, type: 'done', text: '' });
+            return;
+        }
+
+        const lines = d.text.split('\n');
+        const units = [];
+        lines.forEach((l, li) => splitSentences(l).forEach((s) => units.push({ li, s })));
+        const out = lines.map(() => []);
+        const join = () => out.map((a) => a.join(d.dir.endsWith('-zh') ? '' : ' ')).join('\n');
+
+        for (let i = 0; i < units.length; i++) {
+            const u = units[i];
+            const res = await translator((d.dir === 'en-zh' ? '>>cmn_Hans<< ' : '') + u.s, {
+                num_beams: 1,
+                do_sample: false,
+                max_new_tokens: Math.min(512, (/[\u3400-\u9fff]/.test(u.s) ? u.s.length * 3 : Math.ceil(u.s.length / 2)) + 32)
+            });
+            const t = Array.isArray(res) ? res[0]?.translation_text : res?.translation_text;
+            out[u.li].push(t || '');
+            self.postMessage({ id: d.id, type: 'partial', text: join(), frac: (i + 1) / units.length });
+        }
+
+        self.postMessage({ id: d.id, type: 'done', text: join() });
+    } catch (err) {
+        self.postMessage({ id: d.id, type: 'error', error: String((err && err.message) || err) });
+    }
+};
+    </script>
+
     <script type="module">
         import { CreateMLCEngine, hasModelInCache } from "https://esm.run/@mlc-ai/web-llm";
+
+        // NOTE: MarianMT (Transformers.js) runs in a Blob Web Worker — source in #marian-worker-src.
 
         // ── Model ─────────────────────────────────────────── //
         const modelSelect = document.getElementById('model-select');
         let SELECTED_MODEL = modelSelect.value;
+
+        // ── MarianMT Translation Pipelines ────────────────── //
+        const MARIAN_MODELS = {
+            'en-es': 'Xenova/opus-mt-en-es',
+            'es-en': 'Xenova/opus-mt-es-en',
+            'en-zh': 'Xenova/opus-mt-en-zh',
+            'zh-en': 'Xenova/opus-mt-zh-en'
+        };
+        const marianPipelines = {};   // dir -> true once loaded
+        const marianPromises  = {};   // dir -> in-flight load promise
+        let translatePair = 'es';     // 'es' | 'zh'
+        let translateDir  = 'en-es';  // 'en-es' | 'es-en' | 'en-zh' | 'zh-en'
+
+        const LANGS = {
+            en: { label: '🇺🇸 English', name: 'English', speech: 'en-US' },
+            es: { label: '🇪🇸 Español', name: 'Spanish', speech: 'es-ES',
+                  placeholder: 'Escribe o dicta texto en español para traducirlo al inglés…' },
+            zh: { label: '🇨🇳 中文',    name: 'Chinese', speech: 'zh-CN',
+                  placeholder: '输入或口述中文文本，翻译成英文…' }
+        };
+        const reverseDir = (d) => d.split('-').reverse().join('-');
+        const pairLabel  = () => 'EN ↔ ' + (translatePair === 'zh' ? '中文' : 'ES');
 
         // ── DOM ───────────────────────────────────────────── //
         const loadingOverlay  = document.getElementById('loading-overlay');
@@ -644,11 +854,17 @@
         let altHeld          = false;
         let accumulatedFinal = '';
         let userStoppedVoice = false;
-        let currentMode      = 'improve'; // 'improve' | 'write'
+        let currentMode      = 'improve'; // 'improve' | 'write' | 'translate'
 
         // ── Mode toggle ───────────────────────────────────── //
-        const modeImproveBtn = document.getElementById('mode-improve');
-        const modeWriteBtn   = document.getElementById('mode-write');
+        const modeImproveBtn   = document.getElementById('mode-improve');
+        const modeWriteBtn     = document.getElementById('mode-write');
+        const modeTranslateBtn = document.getElementById('mode-translate');
+        const translateBar     = document.getElementById('translate-bar');
+        const srcLangLabel     = document.getElementById('src-lang-label');
+        const tgtLangLabel     = document.getElementById('tgt-lang-label');
+        const swapLangBtn      = document.getElementById('swap-lang-btn');
+        const marianBadge      = document.getElementById('marian-status-badge');
 
         const MODE_CONFIG = {
             improve: {
@@ -660,8 +876,25 @@
                 placeholder: 'Describe what to write — e.g. "a polite email declining a meeting", "cover letter for a marketing manager role", or paste an outline to expand.',
                 btnLabel:    '✦ Write',
                 ariaLabel:   'Generate text with AI',
+            },
+            translate: {
+                placeholder: 'Enter or dictate English text to translate into Spanish…',
+                btnLabel:    '🌐 Translate',
+                ariaLabel:   'Translate text with MarianMT',
             }
         };
+
+        function updateTranslateDirectionUI() {
+            const [src, tgt] = translateDir.split('-');
+            srcLangLabel.textContent = LANGS[src].label;
+            tgtLangLabel.textContent = LANGS[tgt].label;
+            MODE_CONFIG.translate.placeholder = src === 'en'
+                ? `Enter or dictate English text to translate into ${LANGS[tgt].name}…`
+                : LANGS[src].placeholder;
+            if (currentMode === 'translate') {
+                emailInput.placeholder = MODE_CONFIG.translate.placeholder;
+            }
+        }
 
         function setMode(mode) {
             currentMode = mode;
@@ -669,12 +902,61 @@
             emailInput.placeholder = cfg.placeholder;
             rewriteBtn.setAttribute('aria-label', cfg.ariaLabel);
             if (!isGenerating) rewriteBtn.textContent = cfg.btnLabel;
-            modeImproveBtn.classList.toggle('active', mode === 'improve');
-            modeWriteBtn.classList.toggle('active',   mode === 'write');
+            modeImproveBtn.classList.toggle('active',   mode === 'improve');
+            modeWriteBtn.classList.toggle('active',     mode === 'write');
+            modeTranslateBtn.classList.toggle('active', mode === 'translate');
+            translateBar.classList.toggle('visible',    mode === 'translate');
+
+            // In translate mode, MarianMT can run even if WebLLM engine isn't loaded
+            if (mode === 'translate') {
+                rewriteBtn.disabled = isGenerating;
+            } else {
+                rewriteBtn.disabled = !engine || isGenerating;
+            }
+            updateVariantBar();
         }
 
-        modeImproveBtn.addEventListener('click', () => setMode('improve'));
-        modeWriteBtn.addEventListener('click',   () => setMode('write'));
+        swapLangBtn.addEventListener('click', () => {
+            if (isGenerating || modelLoading) return;
+            translateDir = reverseDir(translateDir);
+            updateTranslateDirectionUI();
+            // If there's already translated output, move it to input for quick round-trip
+            const currentOut = outputArea.classList.contains('empty') ? '' : outputArea.textContent.trim();
+            if (currentOut) {
+                emailInput.value = currentOut;
+                showEmptyOutput();
+            }
+        });
+
+        modeImproveBtn.addEventListener('click',   () => switchMode('improve'));
+        modeWriteBtn.addEventListener('click',     () => switchMode('write'));
+        modeTranslateBtn.addEventListener('click', () => switchMode('translate'));
+
+        // Language pair: EN↔ES or EN↔中文 — downloads that pair once, then it's cached
+        const pairSelect = document.getElementById('lang-pair-select');
+        pairSelect.addEventListener('change', async () => {
+            if (isGenerating || modelLoading) { pairSelect.value = translatePair; return; }
+            const prevPair = translatePair, prevDir = translateDir;
+            translatePair = pairSelect.value;
+            translateDir  = translateDir.startsWith('en-') ? 'en-' + translatePair : translatePair + '-en';
+            updateTranslateDirectionUI();
+            showEmptyOutput();
+
+            modelLoading = true;
+            rewriteBtn.disabled = true;
+            const ok = await ensureMarian();
+            modelLoading = false;
+            rewriteBtn.disabled = false;
+
+            if (ok) {
+                setStatus('ready', 'MarianMT ready · ' + pairLabel());
+                emailInput.focus();
+            } else {
+                translatePair = prevPair; translateDir = prevDir;
+                pairSelect.value = prevPair;
+                updateTranslateDirectionUI();
+            }
+        });
 
         // ── Generic helpers ───────────────────────────────── //
         function setStatus(state, msg) {
@@ -691,40 +973,329 @@
             setTimeout(() => { if (engine) setStatus('ready', 'Model ready'); }, 4000);
         }
 
-        // ── WebLLM init ───────────────────────────────────── //
-        async function initWebLLM() {
-            try {
-                const cached = await hasModelInCache(SELECTED_MODEL);
-                if (cached) {
-                    loaderSubtitle.textContent = 'Loading model from cache…';
-                    loaderFill.style.transition = 'none';
-                    loaderFill.style.width = '100%';
-                }
+        // ── MarianMT Loader & Translator ──────────────────── //
+        // Preferred: Web Worker (UI never freezes). Fallback: main thread with
+        // yielding between sentences, used automatically if the browser blocks workers.
+        const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js';
+        let marianWorker = null;
+        let marianRunMode = 'worker'; // 'worker' | 'main'
+        let workerMsgId  = 0;
+        const workerPending = new Map();
 
-                engine = await CreateMLCEngine(SELECTED_MODEL, {
-                    initProgressCallback: (report) => {
-                        loaderStatus.textContent = report.text;
-                        if (!cached) {
-                            const m = report.text.match(/(\d+)%/);
-                            if (m) {
-                                loaderFill.style.transition = 'width 0.15s ease';
-                                loaderFill.style.width = m[1] + '%';
-                                setPanelProgress(parseInt(m[1]));
-                            }
+        function resetMarianState() {
+            for (const k of Object.keys(marianPipelines)) delete marianPipelines[k];
+            for (const k of Object.keys(marianPromises))  delete marianPromises[k];
+        }
+
+        function workerFailure(message) {
+            const err = new Error(message || 'Worker unavailable');
+            err.workerFailed = true;
+            return err;
+        }
+
+        function getMarianWorker() {
+            if (marianWorker) return marianWorker;
+            const src  = document.getElementById('marian-worker-src').textContent;
+            const url  = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+            marianWorker = new Worker(url, { type: 'module' });
+            marianWorker.onmessage = (e) => {
+                const { id, type } = e.data;
+                const p = workerPending.get(id);
+                if (!p) return;
+                if (type === 'progress')      p.onProgress?.(e.data.progress, e.data.file);
+                else if (type === 'partial')  p.onPartial?.(e.data.text, e.data.frac);
+                else if (type === 'done')     { workerPending.delete(id); p.resolve(e.data.text); }
+                else if (type === 'error')    { workerPending.delete(id); p.reject(new Error(e.data.error)); }
+            };
+            marianWorker.onerror = (e) => {
+                e.preventDefault?.();
+                for (const p of workerPending.values()) p.reject(workerFailure(e.message));
+                workerPending.clear();
+                marianWorker.terminate();
+                marianWorker = null;
+                resetMarianState();
+            };
+            return marianWorker;
+        }
+
+        function callMarianWorker(msg, handlers = {}) {
+            return new Promise((resolve, reject) => {
+                let w;
+                try { w = getMarianWorker(); }
+                catch (err) { reject(workerFailure(err.message)); return; }
+                const id = ++workerMsgId;
+                workerPending.set(id, { resolve, reject, ...handlers });
+                w.postMessage({ ...msg, id });
+            });
+        }
+
+        // ── Main-thread fallback ──
+        let tfModulePromise = null;
+        const mainPipes = {};
+
+        function loadTransformers() {
+            if (!tfModulePromise) {
+                tfModulePromise = import(TRANSFORMERS_URL).then((mod) => {
+                    mod.env.allowLocalModels = false;
+                    mod.env.useBrowserCache  = true;
+                    if (mod.env.backends?.onnx) {
+                        mod.env.backends.onnx.logLevel = 'error';
+                        if (mod.env.backends.onnx.wasm) {
+                            mod.env.backends.onnx.wasm.numThreads = 1;
+                            mod.env.backends.onnx.wasm.proxy = false;
                         }
                     }
+                    return mod;
+                }).catch((e) => { tfModulePromise = null; throw e; });
+            }
+            return tfModulePromise;
+        }
+
+        function splitSentences(line) {
+            const parts = line.match(/[^.!?。！？]+[.!?。！？]+["')\]」』”’]*\s*|[^.!?。！？]+$/g);
+            return (parts || [line]).map((s) => s.trim()).filter(Boolean);
+        }
+
+        const yieldToUI = () => new Promise((r) => setTimeout(r, 0));
+
+        async function callMarianMain(msg, handlers = {}) {
+            const { pipeline } = await loadTransformers();
+            if (!mainPipes[msg.dir]) {
+                mainPipes[msg.dir] = pipeline('translation', MARIAN_MODELS[msg.dir], {
+                    session_options: { logSeverityLevel: 3 },
+                    progress_callback: (p) => {
+                        if (typeof p.progress === 'number') handlers.onProgress?.(p.progress, p.file || '');
+                    }
+                }).catch((e) => { mainPipes[msg.dir] = null; throw e; });
+            }
+            const translator = await mainPipes[msg.dir];
+            if (msg.type === 'load') return '';
+
+            const lines = msg.text.split('\n');
+            const units = [];
+            lines.forEach((l, li) => splitSentences(l).forEach((s) => units.push({ li, s })));
+            const out  = lines.map(() => []);
+            const join = () => out.map((a) => a.join(msg.dir.endsWith('-zh') ? '' : ' ')).join('\n');
+
+            for (let i = 0; i < units.length; i++) {
+                await yieldToUI(); // let the page repaint between sentences
+                const u = units[i];
+                const res = await translator((msg.dir === 'en-zh' ? '>>cmn_Hans<< ' : '') + u.s, {
+                    num_beams: 1,
+                    do_sample: false,
+                    max_new_tokens: Math.min(512, (/[\u3400-\u9fff]/.test(u.s) ? u.s.length * 3 : Math.ceil(u.s.length / 2)) + 32)
                 });
+                const t = Array.isArray(res) ? res[0]?.translation_text : res?.translation_text;
+                out[u.li].push(t || '');
+                handlers.onPartial?.(join(), (i + 1) / units.length);
+            }
+            return join();
+        }
+
+        // Unified entry point: try the worker, fall back to main thread if blocked
+        async function callMarian(msg, handlers = {}) {
+            if (marianRunMode === 'worker') {
+                try {
+                    return await callMarianWorker(msg, handlers);
+                } catch (err) {
+                    if (!err.workerFailed) throw err;
+                    console.info('MarianMT: Web Worker unavailable (' + (err.message || 'blocked') + ') — using main thread.');
+                    marianRunMode = 'main';
+                }
+            }
+            return callMarianMain(msg, handlers);
+        }
+
+        function loadSingleMarianDirection(dir, onProgress) {
+            if (marianPipelines[dir]) return Promise.resolve(true);
+            if (marianPromises[dir])  return marianPromises[dir];
+
+            marianPromises[dir] = callMarian({ type: 'load', dir }, {
+                onProgress: (pct, file) => onProgress && onProgress(Math.round(pct), file)
+            }).then(() => {
+                marianPipelines[dir] = true;
+                return true;
+            }).catch((err) => {
+                marianPromises[dir] = null;
+                throw err;
+            });
+
+            return marianPromises[dir];
+        }
+
+        // Load both EN→ES and ES→EN once so clicking Swap never triggers a second download
+        async function getMarianPipeline(dir, onProgress) {
+            if (marianPipelines[dir] && marianPipelines[reverseDir(dir)]) {
+                return marianPipelines[dir];
+            }
+
+            const otherDir = reverseDir(dir);
+            marianBadge.textContent = `Loading MarianMT (${pairLabel()})…`;
+
+            // Load active direction first (0–50%), then reverse direction (50–100%)
+            await loadSingleMarianDirection(dir, (pct, file) => {
+                if (onProgress) onProgress(Math.round(pct * 0.5), file);
+            });
+            await loadSingleMarianDirection(otherDir, (pct, file) => {
+                if (onProgress) onProgress(50 + Math.round(pct * 0.5), file);
+            });
+
+            marianBadge.textContent = `MarianMT (${pairLabel()}) · Ready`;
+            return marianPipelines[dir];
+        }
+
+        async function runMarianTranslation(raw) {
+            isGenerating = true;
+            rewriteBtn.disabled = true;
+            rewriteBtn.textContent = '⏳ Translating…';
+            setStatus('typing', marianPipelines[translateDir] ? 'Translating…' : 'Loading MarianMT (~75 MB)…');
+            progressWrap.style.display = 'block';
+            setPanelProgress(5);
+            setOutputText('', true);
+
+            try {
+                await getMarianPipeline(translateDir, (pct, file) => {
+                    setPanelProgress(pct);
+                    setStatus('loading', `Downloading MarianMT (${pct}%)…`);
+                });
+
+                setStatus('typing', 'Translating…');
+                setPanelProgress(10);
+
+                // Runs in the worker: sentence-by-sentence, greedy decoding, streamed back
+                const finalText = await callMarian(
+                    { type: 'translate', dir: translateDir, text: raw },
+                    {
+                        onPartial: (text, frac) => {
+                            setOutputText(text, true);
+                            outputArea.scrollTop = outputArea.scrollHeight;
+                            setPanelProgress(10 + Math.round(frac * 90));
+                        }
+                    }
+                );
+
+                setOutputText(finalText, false);
+                setPanelProgress(100);
+                setStatus('ready', 'Translated ✓');
+                setTimeout(() => { progressWrap.style.display = 'none'; setPanelProgress(0); }, 800);
+            } catch (err) {
+                console.error('MarianMT translation error:', err);
+                setOutputText('⚠ Error loading or running MarianMT translation model. Check console & connection.');
+                setStatus('error', 'Translation error');
+                progressWrap.style.display = 'none';
+            }
+
+            isGenerating = false;
+            rewriteBtn.disabled = false;
+            rewriteBtn.textContent = MODE_CONFIG[currentMode].btnLabel;
+        }
+
+        // ── Model loading (download first, then switch mode) ── //
+        const MARIAN_OPTION = 'MarianMT-EN-ES';
+        const DEFAULT_LLM   = 'Llama-3.2-3B-Instruct-q4f16_1-MLC';
+        let LLM_MODEL       = SELECTED_MODEL === MARIAN_OPTION ? DEFAULT_LLM : SELECTED_MODEL;
+        let loadedLLM       = null;   // id of the LLM currently held by `engine`
+        let modelLoading    = false;  // true while any model download is in progress
+
+        function showLoader(title, subtitle) {
+            loaderSubtitle.textContent = subtitle;
+            loaderStatus.textContent   = title;
+            loaderStatus.style.color   = '';
+            loaderFill.style.transition = 'none';
+            loaderFill.style.width = '0%';
+            loadingOverlay.classList.remove('hidden');
+        }
+
+        function setLoaderProgress(pct, text) {
+            loaderFill.style.transition = 'width 0.15s ease';
+            loaderFill.style.width = pct + '%';
+            if (text) loaderStatus.textContent = text;
+        }
+
+        function showLoaderError(msg) {
+            loaderStatus.textContent = msg;
+            loaderStatus.style.color = 'var(--danger)';
+            // Let the user get back to the app after reading the error
+            setTimeout(() => loadingOverlay.classList.add('hidden'), 3500);
+        }
+
+        // Ensure the WebLLM model for Improve / Write is downloaded & loaded
+        async function ensureLLM() {
+            if (engine && loadedLLM === LLM_MODEL) return true;
+            try {
+                if (engine) {
+                    try { await engine.unload(); } catch {}
+                    engine = null;
+                    loadedLLM = null;
+                }
+                showLoader('Initializing…', 'Loading the AI model into your browser. This is a one-time download — everything runs privately on your device.');
+                setStatus('loading', 'Loading model…');
+
+                const cached = await hasModelInCache(LLM_MODEL);
+                if (cached) {
+                    loaderSubtitle.textContent = 'Loading model from cache…';
+                    setLoaderProgress(100);
+                }
+
+                engine = await CreateMLCEngine(LLM_MODEL, {
+                    initProgressCallback: (report) => {
+                        const pct = typeof report.progress === 'number' ? Math.round(report.progress * 100) : null;
+                        loaderStatus.textContent = report.text;
+                        if (!cached && pct !== null) setLoaderProgress(pct);
+                    }
+                });
+                loadedLLM = LLM_MODEL;
                 loadingOverlay.classList.add('hidden');
-                rewriteBtn.disabled = false;
-                setStatus('ready', 'Model ready');
-                emailInput.focus();
-                // If user already typed before model finished, show variant bar
-                if (emailInput.value.trim()) variantBtns.classList.add('visible');
+                return true;
             } catch (err) {
                 console.error(err);
-                loaderStatus.textContent = '⚠ Failed to load model. Check console & refresh.';
-                loaderStatus.style.color = 'var(--danger)';
+                engine = null;
+                loadedLLM = null;
+                showLoaderError('⚠ Failed to load model. Check console & try again.');
                 setStatus('error', 'Model failed to load');
+                return false;
+            }
+        }
+
+        // Ensure both MarianMT directions (EN→ES, ES→EN) are downloaded & loaded
+        async function ensureMarian() {
+            if (marianPipelines[translateDir] && marianPipelines[reverseDir(translateDir)]) return true;
+            try {
+                showLoader('Downloading MarianMT…', `Loading MarianMT (English ↔ ${LANGS[translatePair].name}) translation models into your browser. One-time download — cached for next time.`);
+                setStatus('loading', 'Loading MarianMT…');
+                await getMarianPipeline(translateDir, (pct, file) => {
+                    setLoaderProgress(pct, `Loading MarianMT ${file ? '(' + file + ')' : ''} — ${pct}%`);
+                });
+                loadingOverlay.classList.add('hidden');
+                return true;
+            } catch (err) {
+                console.error(err);
+                showLoaderError('⚠ Failed to load MarianMT model. Check console & try again.');
+                setStatus('error', 'MarianMT failed to load');
+                return false;
+            }
+        }
+
+        // Download the model the mode needs FIRST, then switch to that mode
+        async function switchMode(mode) {
+            if (isGenerating || modelLoading) return;
+            modelLoading = true;
+            rewriteBtn.disabled = true;
+            updateVariantBar();
+
+            const ok = mode === 'translate' ? await ensureMarian() : await ensureLLM();
+            modelLoading = false;
+
+            if (ok) {
+                setMode(mode);
+                modelSelect.value = mode === 'translate' ? MARIAN_OPTION : LLM_MODEL;
+                SELECTED_MODEL    = modelSelect.value;
+                setStatus('ready', mode === 'translate' ? 'MarianMT ready' : 'Model ready');
+                emailInput.focus();
+            } else {
+                // Stay in the previous mode; restore dropdown & button state
+                modelSelect.value = currentMode === 'translate' ? MARIAN_OPTION : (loadedLLM || LLM_MODEL);
+                setMode(currentMode);
             }
         }
 
@@ -743,7 +1314,7 @@
             accumulatedFinal = emailInput.value; // snapshot existing text for this session
 
             recognition = new SpeechRecognitionAPI();
-            recognition.lang = 'en-US';
+            recognition.lang = currentMode === 'translate' ? LANGS[translateDir.split('-')[0]].speech : 'en-US';
             recognition.interimResults = true;
             recognition.continuous = true;
             recognition.maxAlternatives = 1;
@@ -886,19 +1457,22 @@
             // by whether the INPUT textarea has text, not by output state.
         }
 
-        // Variant bar visibility is driven by input content alone
+        // Variant bar visibility is driven by input content alone (only in Improve / Write modes)
         function updateVariantBar() {
-            if (emailInput.value.trim() && engine) variantBtns.classList.add('visible');
+            if (currentMode !== 'translate' && emailInput.value.trim() && engine) variantBtns.classList.add('visible');
             else variantBtns.classList.remove('visible');
         }
 
         emailInput.addEventListener('input', updateVariantBar);
 
-        // Strip common LLM preamble phrases the model adds despite instructions
+        // Strip <think>...</think> reasoning blocks (Qwen 3 / DeepSeek R1) and common LLM preambles
+        const THINK_CLOSED_RE = /<think>[\s\S]*?<\/think>\s*/gi;
+        const THINK_OPEN_RE   = /<think>[\s\S]*$/i;
         const PREAMBLE_RE = /^(?:here\s+(?:is|are|'?s)\s+(?:the\s+)?(?:rewritten|improved|corrected|edited|revised|updated|polished|a|an)?\s*(?:text|version|email|writing|output|result|response)?\s*[:\-]?\s*|sure[!,]?\s*|of\s+course[!,]?\s*|certainly[!,]?\s*|(?:I['\s]ve\s+)?(?:rewritten|improved|edited|revised|polished)\s+(?:the\s+)?(?:text|email|writing)[:\s]+)/i;
 
         function setOutputText(text, streaming = false) {
-            const cleaned = text.replace(PREAMBLE_RE, '').trimStart();
+            const withoutThink = text.replace(THINK_CLOSED_RE, '').replace(THINK_OPEN_RE, '');
+            const cleaned = withoutThink.replace(PREAMBLE_RE, '').trimStart();
             outputArea.className = streaming ? 'stream-cursor' : '';
             outputArea.textContent = cleaned;
             copyBtn.disabled = !cleaned.trim();
@@ -1019,7 +1593,14 @@
         // ── Shared generate function ──────────────────────── //
         async function generate(styleKey, triggerBtn, triggerLabel) {
             const raw = emailInput.value.trim();
-            if (!raw || !engine || isGenerating) return;
+            if (!raw || isGenerating) return;
+
+            if (styleKey === 'translate') {
+                await runMarianTranslation(raw);
+                return;
+            }
+
+            if (!engine) return;
 
             const style = STYLES[styleKey];
             isGenerating = true;
@@ -1039,17 +1620,24 @@
             let stopped = false;
 
             try {
-                const stream = await engine.chat.completions.create({
+                const req = {
                     messages: buildMessages(raw, style),
                     temperature: style.temp,
                     max_tokens: 1024,
                     stream: true
-                });
+                };
+                if (loadedLLM && loadedLLM.startsWith('Qwen3-')) {
+                    req.extra_body = { enable_thinking: false };
+                }
+                const stream = await engine.chat.completions.create(req);
 
                 for await (const chunk of stream) {
                     const delta = chunk.choices[0]?.delta?.content;
                     if (delta) {
                         outputText += delta;
+                        const inThink = /<think>/i.test(outputText) && !/<\/think>/i.test(outputText);
+                        if (inThink) setStatus('typing', 'Thinking…');
+                        else setStatus('typing', 'Generating…');
                         setOutputText(outputText, true);
                         outputArea.scrollTop = outputArea.scrollHeight;
                     }
@@ -1112,22 +1700,19 @@
 
         // ── Model switch ──────────────────────────────────── //
         modelSelect.addEventListener('change', async () => {
-            if (isGenerating) { modelSelect.value = SELECTED_MODEL; return; }
-            SELECTED_MODEL = modelSelect.value;
-            engine = null;
-            rewriteBtn.disabled = true;
-            loaderSubtitle.textContent = 'Loading the AI model into your browser. This is a one-time download — everything runs privately on your device.';
-            loaderFill.style.transition = 'none';
-            loaderFill.style.width = '0%';
-            loaderStatus.textContent = 'Initializing…';
-            loaderStatus.style.color = '';
-            loadingOverlay.classList.remove('hidden');
-            setStatus('loading', 'Loading model…');
-            await initWebLLM();
+            if (isGenerating || modelLoading) { modelSelect.value = SELECTED_MODEL; return; }
+            const value = modelSelect.value;
+            if (value === MARIAN_OPTION) {
+                // Keep the LLM in memory so switching back to Improve/Write is instant
+                await switchMode('translate');
+            } else {
+                LLM_MODEL = value;
+                await switchMode(currentMode === 'translate' ? 'improve' : currentMode);
+            }
         });
 
         // ── Boot ──────────────────────────────────────────── //
-        initWebLLM();
+        switchMode(SELECTED_MODEL === MARIAN_OPTION ? 'translate' : 'improve');
     </script>
 
 </body>

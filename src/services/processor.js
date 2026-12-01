@@ -7,6 +7,7 @@ import { convertToNifti } from '../converters/nifti.js';
 import { convertToStl } from '../converters/stl.js';
 import { convertToVtk } from '../converters/vtk.js';
 import { convertToMpr } from '../converters/mpr.js';
+import { convertToSegments } from '../converters/segments.js';
 import { showDicomInfo } from '../utils/dicomInfo.js';
 import { buildVolumeData } from '../utils/volumeBuilder.js';
 import { removePathBeforeUploads } from '../utils/paths.js';
@@ -222,6 +223,7 @@ export async function processDirectory(dirPath) {
     const stlPath = path.join(dirPath, 'model.stl');
     const vtkLegacyPath = path.join(dirPath, 'volume.vtk');
     let vtiResult = null, nrrdResult = null, niftiResult = null, stlResult = null, vtkResult = null, mprResult = null;
+    let segResult = null;
 
     if (volume) {
         try {
@@ -271,6 +273,21 @@ export async function processDirectory(dirPath) {
             setProcessingStatus('Creating MPR slices...');
             const mprDir = path.join(dirPath, 'mpr');
             mprResult = await runConverter('mpr', mprDir, () => convertToMpr(volume, dirPath));
+
+            // After the NIfTI, which it reads the header from so the labels line up with the volume
+            // exactly rather than through a second derivation of the same geometry. Runs last because
+            // it is the one step nothing else depends on - a failure here costs the segments and
+            // leaves every other output intact.
+            setProcessingStatus('Segmenting tissues...');
+            const segDir = path.join(dirPath, 'seg');
+            // The modality decides which family of presets applies, and the tag is already sitting
+            // in the per-slice info collected during the volume build.
+            const modality = [...jpgResults.values()]
+                .map(entry => entry?.dicomInfo?.Modality)
+                .find(Boolean) ?? null;
+
+            segResult = await runConverter('segments', segDir,
+                () => convertToSegments(volume, dirPath, niftiPath, modality));
         } finally {
             volume.cleanup();
             volume = null;

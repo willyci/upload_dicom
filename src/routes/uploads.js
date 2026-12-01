@@ -4,6 +4,12 @@ import path from 'path';
 import fs from 'fs';
 import unzipper from 'unzipper';
 import { UPLOADS_DIR, UPLOAD_LIMITS } from '../config.js';
+import { PUBLIC_DIR } from '../config.js';
+import {
+    roleOf, isAdmin, requireAdminPassword,
+    uploaderToken, ensureUploaderToken, hashToken, clearAdminSession,
+} from '../middleware/auth.js';
+import { readOwner, writeOwner, expiresIn } from '../utils/ownership.js';
 import { processDirectory } from '../services/processor.js';
 import { removePathBeforeUploads } from '../utils/paths.js';
 import { findDicomFiles, isDicomFile } from '../utils/dicomFiles.js';
@@ -67,6 +73,7 @@ export async function buildUploadsIndex() {
 
     const folders = jsonFiles.map((filePath, index) => {
         const folder = path.dirname(filePath.jsonPath);
+        const ownership = readOwner(folder);
 
         // Existence-checked, and the candidates are tried in order. This used to be blind string
         // substitution, which advertised files that might not exist - and a missing niftiPath is
@@ -90,7 +97,13 @@ export async function buildUploadsIndex() {
             niftiPath: sibling('volume.nii.gz', 'volume.nii'),
             stlPath: sibling('model.stl'),
             vtkLegacyPath: sibling('volume.vtk'),
-            mprPath: filePath.mprInfoPath ? removePathBeforeUploads(filePath.mprInfoPath.replace(/\\/g, '/')) : null
+            mprPath: filePath.mprInfoPath ? removePathBeforeUploads(filePath.mprInfoPath.replace(/\\/g, '/')) : null,
+
+            // Who owns it, and how long an anonymous upload has left. The page draws its delete
+            // buttons from these; the delete route checks the same tag again for itself, because
+            // a button that is merely absent stops nobody.
+            owner: ownership.owner,
+            expiresInMs: expiresIn(ownership),
         };
     });
 
@@ -172,6 +185,22 @@ router.post('/upload', handleUpload, async (req, res, next) => {
         const suffix = req.files.length > 1 ? `_and_${req.files.length - 1}_more` : '';
         const folderName = `${timestamp}_${firstName}${suffix}`;
         const extractPath = path.join(UPLOADS_DIR, folderName);
+
+        // Recorded at upload time, from the session the request carries. An admin uploading from the
+        // normal page is an anonymous upload and will be swept in 48 hours - the password is what
+        // marks data as kept, not who is sitting at the keyboard.
+        const uploader = roleOf(req);
+
+        // Anonymous uploads are tied to the browser that made them, so a visitor can clear up after
+        // themselves without being able to delete a stranger's work. An admin needs no token - the
+        // session is their claim.
+        const uploaderHash = uploader === 'admin' ? null : hashToken(ensureUploaderToken(req, res));
+
+        // Tagged the moment the folder exists, before any file lands in it. An upload interrupted
+        // halfway would otherwise leave an untagged folder, which readOwner treats as the admin's -
+        // safe, but it would quietly accumulate anonymous uploads nobody can clear.
+        fs.mkdirSync(extractPath, { recursive: true });
+        writeOwner(extractPath, uploader, timestamp, uploaderHash);
 
         await fs.promises.mkdir(extractPath, { recursive: true });
 
@@ -412,6 +441,22 @@ router.delete('/delete-upload', express.json(), async (req, res) => {
             return res.status(404).json({ success: false, message: 'Folder not found' });
         }
 
+        // The check that actually separates the two roles. It is here, on the route, rather than on
+        // which page drew a button: a delete arrives as one HTTP request and may never have come
+        // from either page.
+        const meta = readOwner(absolutePath);
+        const mine = Boolean(meta.uploaderHash) && meta.uploaderHash === hashToken(uploaderToken(req));
+
+        if (!isAdmin(req) && !mine) {
+            console.warn(`[auth] refused delete of ${folderName} (${meta.owner}) from ${req.ip}`);
+            return res.status(403).json({
+                success: false,
+                message: meta.owner === 'admin'
+                    ? 'This dataset belongs to the admin. Sign in at /admin to delete it.'
+                    : 'Only the browser that uploaded this dataset can delete it.',
+            });
+        }
+
         await fs.promises.rm(absolutePath, { recursive: true, force: true });
 
         res.json({ success: true, message: 'Folder deleted successfully' });
@@ -421,6 +466,25 @@ router.delete('/delete-upload', express.json(), async (req, res) => {
     }
 });
 
+// The admin entrance. Serves the same page everyone else gets; what differs is that reaching it
+// requires the password, and doing so leaves a signed session the delete route will accept.
+router.get('/admin', requireAdminPassword, (req, res) => {
+    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+});
+
+// Ends the admin session. The browser may still hold the Basic credentials it was given at
+// /admin, so returning there can sign straight back in without another prompt - closing the browser
+// is what clears those. Landing on / afterwards makes the signed-out state the visible one.
+router.post('/logout', (req, res) => {
+    clearAdminSession(res);
+    res.json({ success: true });
+});
+
+// Lets the page ask what it is allowed to do, rather than guessing from the URL it was opened at.
+router.get('/whoami', (req, res) => {
+    res.json({ role: roleOf(req) });
+});
+
 router.get('/list-uploads', async (req, res) => {
     try {
         if (!fs.existsSync(UPLOADS_DIR)) {
@@ -428,6 +492,15 @@ router.get('/list-uploads', async (req, res) => {
         }
 
         const folders = await buildUploadsIndex();
+
+        // Added per request, not inside buildUploadsIndex: that function also writes index.json, the
+        // catalog the Quest app reads, and "mine" is true only for one particular browser.
+        const asking = hashToken(uploaderToken(req));
+        for (const folder of folders) {
+            const dir = path.join(UPLOADS_DIR, path.basename(path.dirname(folder.path)));
+            const meta = readOwner(dir);
+            folder.mine = Boolean(asking) && meta.uploaderHash === asking;
+        }
 
         res.json({
             folders,

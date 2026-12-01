@@ -206,6 +206,13 @@
         </div>
 
         <div class="control-group">
+            <label>Segment Overlay <span id="segmentInfo" class="value-display">none</span></label>
+            <select id="segmentSelect" onchange="showSegment(this.value)">
+                <option value="">None</option>
+            </select>
+        </div>
+
+        <div class="control-group">
             <label>Threshold Min <span id="thresholdMinValue" class="value-display">-1000</span></label>
             <input type="range" id="thresholdMinSlider" min="-2000" max="4000" value="-1000" step="10"
                 oninput="updateThresholdMin(this.value)">
@@ -808,6 +815,135 @@
             renderWindow.render();
         };
 
+        // --- Segment overlay -----------------------------------------------------------------
+        //
+        // The label maps the pipeline writes beside each volume, drawn on top of it. They are NIfTI
+        // like the volume itself, so they go through the same loader - including its gzip path - and
+        // land in the same world space, because the pipeline copies the volume's own geometry into
+        // their headers rather than deriving it a second time.
+        let overlayActor = null;
+        let segmentFolder = null;
+
+        // Roughly what each tissue looks like, so several overlays in a session stay tellable apart
+        // and bone does not come out the same colour as fat.
+        const SEGMENT_COLOURS = {
+            metal: [0.65, 0.85, 0.95], cortical: [1.0, 0.99, 0.94], bone: [0.98, 0.97, 0.93],
+            calcium: [0.95, 0.85, 0.55], vessels: [0.90, 0.25, 0.25], blood: [0.75, 0.15, 0.20],
+            brain: [0.95, 0.80, 0.80], muscle: [0.80, 0.35, 0.35], soft: [0.85, 0.48, 0.42],
+            fluid: [0.45, 0.75, 0.95], fat: [0.96, 0.86, 0.55], lung: [0.55, 0.72, 0.95],
+            air: [0.40, 0.45, 0.55], body: [0.80, 0.70, 0.60],
+
+            // MR, named by brightness because the tissue depends on the sequence.
+            bright: [1.0, 0.95, 0.70], mid: [0.55, 0.85, 0.65], dark: [0.45, 0.55, 0.75],
+
+            // PET, warm through to white at the top, the way uptake is usually shown.
+            hot: [1.0, 0.95, 0.85], high: [1.0, 0.65, 0.25], moderate: [0.85, 0.35, 0.20],
+        };
+
+        async function setupSegments(fileUrl) {
+            const select = document.getElementById('segmentSelect');
+            const info = document.getElementById('segmentInfo');
+            segmentFolder = fileUrl.replace(/\/[^/]*$/, '') + '/seg/';
+
+            try {
+                const response = await fetch(segmentFolder + 'segments.json');
+                if (!response.ok) throw new Error('no manifest');
+
+                const manifest = await response.json();
+                if (!manifest.segments || manifest.segments.length === 0) {
+                    info.innerText = manifest.modality === 'CT' ? 'none found' : 'not CT';
+                    return;
+                }
+
+                for (const segment of manifest.segments) {
+                    const option = document.createElement('option');
+                    option.value = segment.file;
+                    option.dataset.name = segment.name;
+                    option.innerText = `${segment.name} (${segment.millilitres} mL)`;
+                    option.title = segment.note || '';
+                    select.appendChild(option);
+                }
+
+                // Half-resolution label maps read high on dense tissue, and the manifest says so;
+                // surfacing it here keeps someone from quoting the millilitres as a measurement.
+                info.innerText = `${manifest.segments.length} available` +
+                    (manifest.resolution === 'half' ? ' (half res)' : '');
+                if (manifest.caveat) select.title = manifest.caveat;
+            } catch (error) {
+                info.innerText = 'none';   // datasets processed before segmentation existed
+            }
+        }
+
+        window.showSegment = async function (file) {
+            const info = document.getElementById('segmentInfo');
+
+            if (overlayActor) {
+                renderer.removeVolume(overlayActor);
+                overlayActor = null;
+            }
+
+            if (!file) {
+                info.innerText = 'none';
+                renderWindow.render();
+                return;
+            }
+
+            try {
+                info.innerText = 'loading...';
+                const image = await loadNifti(segmentFolder + file);
+
+                const name = file.replace(/\.nii(\.gz)?$/, '');
+                const [r, g, b] = SEGMENT_COLOURS[name] || [0.3, 0.9, 0.4];
+
+                const colour = vtk.Rendering.Core.vtkColorTransferFunction.newInstance();
+                colour.addRGBPoint(0, 0, 0, 0);
+                colour.addRGBPoint(1, r, g, b);
+
+                // Nothing at 0, and a hard step up at 1: the map is binary, so a ramp between the two
+                // would only make a halo around every structure.
+                const opacity = vtk.Common.DataModel.vtkPiecewiseFunction.newInstance();
+                opacity.addPoint(0, 0.0);
+                opacity.addPoint(0.5, 0.0);
+                opacity.addPoint(1, 0.85);
+
+                const mapper = vtk.Rendering.Core.vtkVolumeMapper.newInstance();
+                mapper.setInputData(image);
+                mapper.setSampleDistance(0.7);
+
+                overlayActor = vtk.Rendering.Core.vtkVolume.newInstance();
+                overlayActor.setMapper(mapper);
+
+                const property = overlayActor.getProperty();
+                property.setRGBTransferFunction(0, colour);
+                property.setScalarOpacity(0, opacity);
+
+                // Lit, or a label map renders as a flat silhouette. Every voxel inside a mask carries
+                // the same value, so with no shading there is nothing to distinguish the front of a
+                // structure from its back and the overlay reads as a painted blob. The light comes
+                // off the gradient at the mask's boundary, which is the one place the data varies.
+                property.setShade(true);
+                property.setAmbient(0.25);
+                property.setDiffuse(0.85);
+                property.setSpecular(0.35);
+                property.setSpecularPower(15);
+
+                // Linear, replacing the nearest sampling this started with. Nearest keeps the label
+                // edges exact but quantises the gradient to the voxel grid, and shading computed from
+                // that comes out as flat facets. Softening the boundary by half a voxel is the price
+                // of a surface that reads as curved.
+                property.setInterpolationTypeToLinear();
+
+                renderer.addVolume(overlayActor);
+                renderWindow.render();
+
+                const option = document.querySelector(`#segmentSelect option[value="${file}"]`);
+                info.innerText = option ? option.innerText : name;
+            } catch (error) {
+                console.error('segment overlay failed', error);
+                info.innerText = 'failed: ' + error.message;
+            }
+        };
+
         window.updateThresholdMin = function (value) {
             currentMin = value;
             thresholdMinDisplay.innerText = value;
@@ -976,7 +1112,7 @@
                 showError('Could not detect format. Use ?format=vti|nrrd|nifti|vtk');
             } else {
                 loadVolume(fileUrl, format)
-                    .then(imageData => initViewer(imageData))
+                    .then(imageData => { initViewer(imageData); setupSegments(fileUrl); })
                     .catch(e => {
                         showError('Error loading file: ' + e.message);
                         console.error(e);

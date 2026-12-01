@@ -14,6 +14,7 @@
     <meta property="og:description"
         content="Upload and process DICOM medical images online. Convert DICOM files to PNG, generate 3D volume renderings, STL models, and multi-planar reconstructions.">
     <meta property="og:type" content="website">
+    <meta name="google-site-verification" content="ChKPat-OsvAbCXGLJ5KfoIC0GLVbGxKKaa8QiPrswPo" />
     <link rel="stylesheet" href="index.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +40,9 @@
         <!-- Hero Section -->
         <section class="text-center mt-xl mb-xl fade-in">
             <h1>Medical Image Processing</h1>
+            <p id="adminBar" style="display: none;">
+                <button onclick="logout()" class="action-btn">🔑 Admin · Sign out</button>
+            </p>
             <p style="font-size: 1.125rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto;">
                 Upload your DICOM files and automatically generate JPG previews, MPR views, and 3D volumetric data for
                 visualization, vti, vtk, stl, nifti, nrrd files, webvr support for Quest and Vision Pro, etc.
@@ -424,8 +428,8 @@
                         <span>📄 Files: ${result.processedFiles.length}</span>
                     </div>
                     ${result.summary?.outputsMissing?.length
-                        ? `<p style="color: #f59e0b; margin-bottom: var(--spacing-md);">Not produced: ${result.summary.outputsMissing.join(', ')} &mdash; the links below for those will not work.</p>`
-                        : ''}
+                    ? `<p style="color: #f59e0b; margin-bottom: var(--spacing-md);">Not produced: ${result.summary.outputsMissing.join(', ')} &mdash; the links below for those will not work.</p>`
+                    : ''}
                     ${skippedHtml}
                     ${renderSummary(result.summary)}
                     <div class="flex gap-sm flex-wrap">
@@ -540,7 +544,8 @@
                                     <a href="/mpr-browser.html?info=${encodeURIComponent(folder.mprPath)}" target="_blank" class="action-btn">🖼 MPR Browse</a>` : ''}
                                     <a href="/slice-vr-viewer.html?folder=/uploads/${encodeURIComponent(dirName)}" target="_blank" class="action-btn">🥽 Slice VR</a>
                                     <a href="/folder-viewer.html?path=${encodeURIComponent(folder.path)}" target="_blank" class="action-btn">📁 Browse</a>
-                                    <button onclick="showDeleteModal('${folder.path}')" class="action-btn" style="border-color: var(--error); color: var(--error);">🗑 Delete</button>
+                                    ${canDelete(folder) ? `<button onclick="showDeleteModal('${folder.path}')" class="action-btn" style="border-color: var(--error); color: var(--error);">🗑 Delete</button>` : ''}
+                                    ${ownerLabel(folder) ? `<span style="align-self: center; font-size: 0.85em; color: var(--text-secondary);" title="${ownerTitle(folder)}">${ownerLabel(folder)}</span>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -558,7 +563,64 @@
         }
 
         // Load uploads on page load
-        document.addEventListener('DOMContentLoaded', loadUploads);
+        // Role first, then the list: the cards are drawn from it, so loading them in parallel
+        // would render every dataset as a visitor's and only correct itself on the next refresh.
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadRole();
+            loadUploads();
+        });
+
+        // --- Roles ---------------------------------------------------------------------------
+        //
+        // The server is asked, rather than the URL being read. A page can be opened at any address
+        // and its JavaScript edited in devtools, so what is drawn here is a convenience; the delete
+        // route checks ownership again for itself and is what actually decides.
+        let currentRole = 'user';
+
+        async function loadRole() {
+            try {
+                const response = await fetch('/whoami');
+                const data = await response.json();
+                currentRole = data.role === 'admin' ? 'admin' : 'user';
+            } catch {
+                currentRole = 'user';   // unreachable server: assume the lesser role
+            }
+
+            // Nothing is shown to a visitor: there is no action for them to take here, and a
+            // label styled like a button only invites a click that does nothing.
+            const bar = document.getElementById('adminBar');
+            if (bar) bar.style.display = currentRole === 'admin' ? '' : 'none';
+        }
+
+        async function logout() {
+            await fetch('/logout', { method: 'POST' });
+
+            // Back to the plain page rather than reloading this one: at /admin the browser would
+            // re-send the password it already has and sign straight back in.
+            window.location.href = '/';
+        }
+
+        // Admins may delete anything; a visitor only what they uploaded themselves, which the
+        // server decides by matching the browser's upload token - the page is just drawing it.
+        function canDelete(folder) {
+            return currentRole === 'admin' || folder.mine === true;
+        }
+
+        function ownerLabel(folder) {
+            // Nothing for an admin's datasets. They are the normal case and they do not expire, so
+            // the only thing a label there could say is "this is as you left it".
+            if (folder.owner === 'admin') return '';
+
+            const hours = folder.expiresInMs == null ? null : folder.expiresInMs / 3600000;
+            const left = hours == null ? '' : hours < 1 ? ' · expires soon' : ` · ${Math.floor(hours)}h left`;
+            return (folder.mine ? 'your upload' : 'visitor upload') + left;
+        }
+
+        function ownerTitle(folder) {
+            return folder.owner === 'admin'
+                ? 'Uploaded by an admin. Kept until deleted by hand, and only an admin can delete it.'
+                : 'Uploaded without signing in. Anyone can delete it, and it is removed automatically 48 hours after upload.';
+        }
 
         // Delete functionality
         let itemToDelete = null;

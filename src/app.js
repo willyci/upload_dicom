@@ -9,6 +9,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 import { PUBLIC_DIR, UPLOADS_DIR } from './config.js';
 import uploadRoutes from './routes/uploads.js';
+import { tagUntaggedAsAdmin, sweepExpiredUploads } from './utils/ownership.js';
 
 // --- Crash handlers: catch silent deaths ---
 process.on('uncaughtException', (err) => {
@@ -29,6 +30,15 @@ process.on('unhandledRejection', (reason, promise) => {
         Math.round(mem.heapTotal / 1024 / 1024), 'MB heap total');
     console.error(reason);
 });
+
+// Anything uploaded before ownership existed belongs to the admin, and expired anonymous uploads
+// go now rather than waiting for a timer - the service sleeps when idle, so waking is the only
+// moment a sweep is guaranteed to run at all.
+tagUntaggedAsAdmin();
+sweepExpiredUploads();
+
+// And again while it stays awake, since a long-running instance would otherwise never revisit it.
+setInterval(() => sweepExpiredUploads(), 15 * 60 * 1000).unref();
 
 const app = express();
 

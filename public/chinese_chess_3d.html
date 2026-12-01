@@ -1,0 +1,2982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Chinese Chess 3D (Xiangqi) — Gothic Cathedral Sanctuary</title>
+<style>
+  :root {
+    /* Material Design 3 Dark Minimalist Sanctuary Palette */
+    --md-sys-color-background: #0b0c10;
+    --md-sys-color-surface: rgba(20, 22, 29, 0.78);
+    --md-sys-color-surface-high: rgba(32, 35, 46, 0.88);
+    --md-sys-color-surface-highest: rgba(46, 50, 64, 0.94);
+    --md-sys-color-outline: rgba(255, 255, 255, 0.11);
+    --md-sys-color-outline-strong: rgba(255, 255, 255, 0.22);
+    --md-sys-color-on-surface: #eceef4;
+    --md-sys-color-on-surface-variant: #a6adbb;
+    --md-sys-color-primary: #e5c378;       /* Warm Cathedral Gold / Marble accent */
+    --md-sys-color-Primary-container: rgba(229, 195, 120, 0.18);
+    --md-sys-color-secondary: #b993ff;     /* Arcane Obsidian Violet accent */
+    --md-sys-color-secondary-container: rgba(185, 147, 255, 0.18);
+    --md-sys-color-error: #ff6b7b;         /* Crimson Check / Attack accent */
+    --md-sys-color-error-container: rgba(255, 107, 123, 0.2);
+    --md-sys-color-success: #6dd58c;
+    --md-radius-pill: 999px;
+    --md-radius-card: 20px;
+    --md-radius-sm: 12px;
+    --md-elevation-1: 0 4px 20px rgba(0, 0, 0, 0.45);
+    --md-elevation-2: 0 8px 32px rgba(0, 0, 0, 0.65);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--md-sys-color-background);
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #glCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: grab;
+    z-index: 1;
+  }
+  #glCanvas:active {
+    cursor: grabbing;
+  }
+
+  /* 3D Projected Board Coordinate & River Labels */
+  #coordOverlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+  }
+  .board-coord {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: rgba(229, 195, 120, 0.68);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    pointer-events: none;
+  }
+  .river-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    color: rgba(229, 195, 120, 0.52);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* =========================================================
+     SINGLE-LEVEL MATERIAL DESIGN 3 NAVIGATION & HUD
+     ========================================================= */
+  .ui-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 18px;
+  }
+
+  /* Single-Level Top Navigation Bar */
+  .top-nav {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--md-sys-color-surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-radius-pill);
+    padding: 6px 12px;
+    box-shadow: var(--md-elevation-1);
+    flex-wrap: wrap;
+    overflow: hidden;
+  }
+
+  .brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(229, 195, 120, 0.25), rgba(185, 147, 255, 0.25));
+    border: 1px solid rgba(229, 195, 120, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--md-sys-color-primary);
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--md-sys-color-on-surface);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .brand-subtitle {
+    font-size: 10.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  /* Turn & Status Pill */
+  .turn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: var(--md-radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+    border: 1px solid var(--md-sys-color-outline-strong);
+    white-space: nowrap;
+  }
+
+  .turn-pill.white-turn {
+    background: rgba(244, 240, 232, 0.14);
+    color: #f7f4ee;
+    border-color: rgba(229, 195, 120, 0.5);
+  }
+
+  .turn-pill.black-turn {
+    background: rgba(185, 147, 255, 0.16);
+    color: #dec9ff;
+    border-color: rgba(185, 147, 255, 0.5);
+  }
+
+  .turn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .white-turn .turn-dot {
+    background: #f5efe2;
+    box-shadow: 0 0 8px #e5c378;
+  }
+  .black-turn .turn-dot {
+    background: #9f6eff;
+    box-shadow: 0 0 8px #b993ff;
+  }
+
+  .status-alert {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: var(--md-radius-pill);
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-error);
+    border: 1px solid rgba(255, 107, 123, 0.45);
+    animation: pulseAlert 1.4s infinite ease-in-out;
+  }
+  .status-alert.visible {
+    display: inline-flex;
+  }
+
+  @keyframes pulseAlert {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.04); opacity: 0.82; }
+  }
+
+  /* Single-level Navigation Controls Cluster */
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+
+  .segmented-group {
+    display: inline-flex;
+    background: rgba(12, 14, 19, 0.55);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-radius-pill);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .md-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 8.5px;
+    border-radius: var(--md-radius-pill);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    white-space: nowrap;
+  }
+
+  .md-btn:hover {
+    color: var(--md-sys-color-on-surface);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .md-btn:active {
+    transform: scale(0.96);
+  }
+
+  .md-btn.active {
+    background: var(--md-sys-color-Primary-container);
+    color: var(--md-sys-color-primary);
+    border-color: rgba(229, 195, 120, 0.35);
+  }
+
+  .md-btn.tonal {
+    background: var(--md-sys-color-surface-high);
+    color: var(--md-sys-color-on-surface);
+    border-color: var(--md-sys-color-outline);
+  }
+
+  .md-btn.tonal:hover {
+    background: var(--md-sys-color-surface-highest);
+    border-color: var(--md-sys-color-outline-strong);
+  }
+
+  .md-btn.accent-action {
+    background: linear-gradient(135deg, rgba(229, 195, 120, 0.22), rgba(185, 147, 255, 0.22));
+    color: #f3dfb1;
+    border-color: rgba(229, 195, 120, 0.4);
+  }
+  .md-btn.accent-action:hover {
+    background: linear-gradient(135deg, rgba(229, 195, 120, 0.34), rgba(185, 147, 255, 0.32));
+  }
+
+  /* Middle Workspace Area (Floating Left & Right Minimalist Panels) */
+  .middle-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex: 1;
+    margin: 12px 0;
+    pointer-events: none;
+  }
+
+  .hud-card {
+    pointer-events: auto;
+    background: var(--md-sys-color-surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-radius-card);
+    padding: 13px 15px;
+    box-shadow: var(--md-elevation-1);
+    width: 266px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .faction-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 10px;
+    border-radius: var(--md-radius-sm);
+    background: rgba(10, 12, 16, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .faction-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .faction-title .mat-badge {
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--md-sys-color-primary);
+  }
+
+  .captured-tray {
+    min-height: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+
+  .cap-piece {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .cap-piece.marble {
+    background: rgba(244, 239, 228, 0.16);
+    color: #f4efe4;
+    border: 1px solid rgba(229, 195, 120, 0.5);
+  }
+  .cap-piece.obsidian {
+    background: rgba(185, 147, 255, 0.16);
+    color: #d6bfff;
+    border: 1px solid rgba(185, 147, 255, 0.5);
+  }
+
+  /* Animation Showcase Controls inside Left Card */
+  .anim-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .anim-chip {
+    appearance: none;
+    border: 1px solid var(--md-sys-color-outline);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--md-sys-color-on-surface);
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.16s ease;
+  }
+  .anim-chip:hover {
+    background: rgba(229, 195, 120, 0.15);
+    border-color: rgba(229, 195, 120, 0.45);
+    color: var(--md-sys-color-primary);
+  }
+  .anim-chip .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  /* Move Log & Command Input inside Right Card */
+  .move-log {
+    height: 140px;
+    overflow-y: auto;
+    background: rgba(10, 12, 16, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--md-radius-sm);
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .move-log::-webkit-scrollbar {
+    width: 5px;
+  }
+  .move-log::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 99px;
+  }
+
+  .move-pair {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr;
+    color: var(--md-sys-color-on-surface-variant);
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+  .move-pair:last-child {
+    background: rgba(229, 195, 120, 0.08);
+    color: var(--md-sys-color-on-surface);
+  }
+  .move-num {
+    color: rgba(255, 255, 255, 0.35);
+  }
+  .move-capture {
+    color: var(--md-sys-color-error);
+    font-weight: 600;
+  }
+
+  .command-box {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .command-input {
+    flex: 1;
+    background: rgba(10, 12, 16, 0.65);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-radius-pill);
+    padding: 6px 11px;
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+  .command-input:focus {
+    border-color: var(--md-sys-color-primary);
+  }
+  .command-input::placeholder {
+    color: rgba(166, 173, 187, 0.55);
+  }
+
+  /* Bottom Bar / Toast & Piece Info */
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    gap: 12px;
+  }
+
+  .selection-pill {
+    pointer-events: auto;
+    background: var(--md-sys-color-surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-radius-pill);
+    padding: 7px 15px;
+    font-size: 12px;
+    color: var(--md-sys-color-on-surface-variant);
+    box-shadow: var(--md-elevation-1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .selection-pill strong {
+    color: var(--md-sys-color-primary);
+    font-weight: 600;
+  }
+
+  @media (max-width: 900px) {
+    .middle-hud {
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .hud-card {
+      width: 235px;
+      padding: 10px 12px;
+    }
+    .move-log {
+      height: 80px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="glCanvas"></canvas>
+<div id="coordOverlay"></div>
+
+<!-- Single-Level Material Design 3 UI Overlay -->
+<div class="ui-layer">
+  <!-- Single-Level Top Navigation Bar -->
+  <header class="top-nav">
+    <div class="brand-cluster">
+      <div class="brand-icon" title="Chinese Chess (Xiangqi) Cathedral Sanctuary">象</div>
+      <div class="brand-text">
+        <div class="brand-title">
+          Chinese Chess • 象棋
+          <span id="statusAlert" class="status-alert">Check</span>
+        </div>
+        <div class="brand-subtitle">Gothic Cathedral • Marble (漢) vs. Obsidian (楚)</div>
+      </div>
+      <div id="turnPill" class="turn-pill white-turn">
+        <span class="turn-dot"></span>
+        <span id="turnText">Han Marble's Turn (帥)</span>
+      </div>
+    </div>
+
+    <!-- Single-Level Navigation Actions -->
+    <nav class="nav-controls" aria-label="Primary Controls">
+      <!-- Mode Selector -->
+      <div class="segmented-group" role="group" aria-label="Game Mode">
+        <button class="md-btn active" id="modeAI1" onclick="setGameMode('ai-1')">Apprentice AI</button>
+        <button class="md-btn" id="modeAI2" onclick="setGameMode('ai-2')">Grandmaster AI</button>
+        <button class="md-btn" id="mode2P" onclick="setGameMode('2p')">2P Local</button>
+      </div>
+
+      <!-- Camera Presets -->
+      <div class="segmented-group" role="group" aria-label="Camera Perspective">
+        <button class="md-btn active" id="camOrbit" onclick="setCameraPreset('orbit')">Orbit</button>
+        <button class="md-btn" id="camWhite" onclick="setCameraPreset('white')">Han (漢)</button>
+        <button class="md-btn" id="camBlack" onclick="setCameraPreset('black')">Chu (楚)</button>
+        <button class="md-btn" id="camTop" onclick="setCameraPreset('top')">Top</button>
+      </div>
+
+      <!-- Direct Action Buttons -->
+      <button class="md-btn accent-action" onclick="triggerDemoClash()" title="Watch a dramatic Cannon / Chariot Attack & 3D Shatter sequence">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Demo Clash
+      </button>
+      <button class="md-btn tonal" onclick="requestHint()" title="Highlight best tactical move">Hint</button>
+      <button class="md-btn tonal" onclick="undoMove()" title="Undo last move">Undo</button>
+      <button class="md-btn tonal" id="soundBtn" onclick="toggleSound()" title="Toggle Cathedral Acoustics">Audio: ON</button>
+      <button class="md-btn tonal" onclick="resetGame()" title="Restore all 32 Xiangqi pieces">New Game</button>
+    </nav>
+  </header>
+
+  <!-- Floating HUD Cards -->
+  <div class="middle-hud">
+    <!-- Left Card: Factions, Shattered Pieces & Custom Animation Triggers -->
+    <aside class="hud-card">
+      <div class="card-header">
+        <span>Shattered Relics</span>
+        <span id="pieceCountBadge">32 Active</span>
+      </div>
+
+      <div class="faction-row">
+        <div class="faction-title">
+          <span style="color:#f5efe2;">Han Marble • 漢 (帥)</span>
+          <span id="whiteScoreBadge" class="mat-badge">Even</span>
+        </div>
+        <div id="capturedByWhite" class="captured-tray" title="Obsidian pieces shattered by Han Marble"></div>
+      </div>
+
+      <div class="faction-row">
+        <div class="faction-title">
+          <span style="color:#c9abff;">Chu Obsidian • 楚 (將)</span>
+          <span id="blackScoreBadge" class="mat-badge">Even</span>
+        </div>
+        <div id="capturedByBlack" class="captured-tray" title="Marble pieces shattered by Chu Obsidian"></div>
+      </div>
+
+      <div class="card-header" style="margin-top:2px;">
+        <span>Piece Animation Studio</span>
+        <span id="animStateLabel" style="color:var(--md-sys-color-primary);">Idle</span>
+      </div>
+      <div class="anim-grid">
+        <button class="anim-chip" onclick="previewPieceAnim('idle')" title="Pulse runic hover & breathing idle">
+          <span class="dot" style="background:#6dd58c;"></span>Idle Pulse
+        </button>
+        <button class="anim-chip" onclick="previewPieceAnim('move')" title="Preview stone stride & Horse/Elephant vault">
+          <span class="dot" style="background:#e5c378;"></span>Stride / Leap
+        </button>
+        <button class="anim-chip" onclick="previewPieceAnim('attack')" title="Preview Cannon blast & weapon cleave">
+          <span class="dot" style="background:#ff6b7b;"></span>Attack Strike
+        </button>
+        <button class="anim-chip" onclick="previewPieceAnim('shatter')" title="Shatter selected piece into 3D shards & reforge">
+          <span class="dot" style="background:#b993ff;"></span>Shatter FX
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Card: Sanctuary Chronicle & Coordinate Command -->
+    <aside class="hud-card">
+      <div class="card-header">
+        <span>Sanctuary Chronicle</span>
+        <span id="moveCounterLabel">Bout 1</span>
+      </div>
+      <div id="moveLog" class="move-log"></div>
+
+      <div class="command-box">
+        <input
+          id="cmdInput"
+          type="text"
+          class="command-input"
+          placeholder="Command e.g. h3e3, b3e3..."
+          onkeydown="if(event.key==='Enter') executeCommandInput()"
+        />
+        <button class="md-btn tonal" onclick="executeCommandInput()" title="Issue Xiangqi Command">Cast</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bottom Status Pill -->
+  <footer class="bottom-bar">
+    <div class="selection-pill" id="selectionInfo">
+      <span>Selected: <strong>None</strong> — Click any Marble or Obsidian Xiangqi piece on the 9×10 grid</span>
+    </div>
+    <div class="selection-pill">
+      <span>9×10 Grid • Chu River (楚河漢界) &amp; 3×3 Palaces • Captures trigger <strong>Attack &amp; 3D Voronoi Shatter</strong></span>
+    </div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================================
+   1. SYNTHESIZED CATHEDRAL ACOUSTICS & SOUND FX (Web Audio API)
+   ========================================================================= */
+let audioCtx = null;
+let soundEnabled = true;
+
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) audioCtx = new AudioContextClass();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playSound(type) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  if (type === 'select') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  } else if (type === 'move') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.30);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  } else if (type === 'attack') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.20);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.45);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  } else if (type === 'shatter') {
+    const bufferSize = ctx.sampleRate * 0.55;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      const env = Math.pow(1 - i / bufferSize, 1.8);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1150, now);
+    filter.frequency.exponentialRampToValueAtTime(310, now + 0.5);
+    filter.Q.value = 1.4;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.002, now + 0.55);
+
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(now);
+
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(115, now);
+    sub.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+    subGain.gain.setValueAtTime(0.28, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    sub.connect(subGain).connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + 0.5);
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? 'Audio: ON' : 'Audio: OFF';
+}
+
+/* =========================================================================
+   2. 3D VECTOR & MATRIX MATH UTILITIES
+   ========================================================================= */
+const Vec3 = {
+  sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+  dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+  cross: (a, b) => [
+    a[1]*b[2] - a[2]*b[1],
+    a[2]*b[0] - a[0]*b[2],
+    a[0]*b[1] - a[1]*b[0]
+  ],
+  norm: (a) => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0]/l, a[1]/l, a[2]/l];
+  }
+};
+
+const Mat4 = {
+  identity: () => new Float32Array([
+    1,0,0,0,  0,1,0,0,  0,0,1,0,  0,0,0,1
+  ]),
+  perspective: (fovy, aspect, near, far) => {
+    const f = 1.0 / Math.tan(fovy / 2);
+    const nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, (2 * far * near) * nf, 0
+    ]);
+  },
+  lookAt: (eye, center, up) => {
+    const z = Vec3.norm(Vec3.sub(eye, center));
+    const x = Vec3.norm(Vec3.cross(up, z));
+    const y = Vec3.cross(z, x);
+    return new Float32Array([
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -Vec3.dot(x, eye), -Vec3.dot(y, eye), -Vec3.dot(z, eye), 1
+    ]);
+  },
+  multiply: (a, b) => {
+    const out = new Float32Array(16);
+    for (let i = 0; i < 4; i++) {
+      const ai0 = a[i], ai1 = a[i+4], ai2 = a[i+8], ai3 = a[i+12];
+      out[i]    = ai0*b[0]  + ai1*b[1]  + ai2*b[2]  + ai3*b[3];
+      out[i+4]  = ai0*b[4]  + ai1*b[5]  + ai2*b[6]  + ai3*b[7];
+      out[i+8]  = ai0*b[8]  + ai1*b[9]  + ai2*b[10] + ai3*b[11];
+      out[i+12] = ai0*b[12] + ai1*b[13] + ai2*b[14] + ai3*b[15];
+    }
+    return out;
+  },
+  compose: (pos, rotY, rotX, rotZ, scale) => {
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+    const sx_ = scale[0], sy_ = scale[1], sz_ = scale[2];
+
+    const m00 = (cy*cz + sy*sx*sz) * sx_;
+    const m01 = (cx*sz) * sx_;
+    const m02 = (-sy*cz + cy*sx*sz) * sx_;
+
+    const m10 = (-cy*sz + sy*sx*cz) * sy_;
+    const m11 = (cx*cz) * sy_;
+    const m12 = (sy*sz + cy*sx*cz) * sy_;
+
+    const m20 = (sy*cx) * sz_;
+    const m21 = (-sx) * sz_;
+    const m22 = (cy*cx) * sz_;
+
+    return new Float32Array([
+      m00, m01, m02, 0,
+      m10, m11, m12, 0,
+      m20, m21, m22, 0,
+      pos[0], pos[1], pos[2], 1
+    ]);
+  },
+  invert: (m) => {
+    const inv = new Float32Array(16);
+    inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+    inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+    inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+    inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+    inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+    inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+    inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+    inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+    inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+    inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+    inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+    inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+    let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+    if (!det) return Mat4.identity();
+    det = 1.0 / det;
+    for (let i = 0; i < 16; i++) inv[i] *= det;
+    return inv;
+  }
+};
+
+/* =========================================================================
+   3. PROCEDURAL 3D GEOMETRY BUILDER (Xiangqi Board, Gothic Cathedral & Pieces)
+   ========================================================================= */
+class MeshBuilder {
+  constructor() {
+    this.positions = [];
+    this.normals = [];
+    this.uvs = [];
+    this.indices = [];
+  }
+
+  addVertex(px, py, pz, nx, ny, nz, u=0, v=0) {
+    const idx = this.positions.length / 3;
+    this.positions.push(px, py, pz);
+    this.normals.push(nx, ny, nz);
+    this.uvs.push(u, v);
+    return idx;
+  }
+
+  addLathe(profile, segments = 24, yOffset = 0, scaleXZ = 1, scaleY = 1) {
+    const baseIdx = this.positions.length / 3;
+    const rings = profile.length;
+    for (let i = 0; i < rings; i++) {
+      const [rRaw, yRaw] = profile[i];
+      const r = rRaw * scaleXZ;
+      const y = yRaw * scaleY + yOffset;
+
+      const prev = profile[Math.max(0, i - 1)];
+      const next = profile[Math.min(rings - 1, i + 1)];
+      const dr = (next[0] - prev[0]) * scaleXZ;
+      const dy = (next[1] - prev[1]) * scaleY;
+      const len = Math.hypot(dr, dy) || 1;
+      const nr = dy / len;
+      const ny = -dr / len;
+
+      for (let s = 0; s <= segments; s++) {
+        const theta = (s / segments) * Math.PI * 2;
+        const c = Math.cos(theta), sn = Math.sin(theta);
+        this.addVertex(
+          r * c, y, r * sn,
+          nr * c, ny, nr * sn,
+          s / segments, i / (rings - 1)
+        );
+      }
+    }
+
+    const stride = segments + 1;
+    for (let i = 0; i < rings - 1; i++) {
+      for (let s = 0; s < segments; s++) {
+        const a = baseIdx + i * stride + s;
+        const b = a + stride;
+        const c = b + 1;
+        const d = a + 1;
+        this.indices.push(a, b, d, b, c, d);
+      }
+    }
+  }
+
+  addBox(cx, cy, cz, sx, sy, sz) {
+    const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+    const faces = [
+      { n: [0, 0, 1],  v: [[-hx,-hy,hz], [hx,-hy,hz], [hx,hy,hz], [-hx,hy,hz]] },
+      { n: [0, 0,-1],  v: [[hx,-hy,-hz], [-hx,-hy,-hz], [-hx,hy,-hz], [hx,hy,-hz]] },
+      { n: [0, 1, 0],  v: [[-hx,hy,hz], [hx,hy,hz], [hx,hy,-hz], [-hx,hy,-hz]] },
+      { n: [0,-1, 0],  v: [[-hx,-hy,-hz], [hx,-hy,-hz], [hx,-hy,hz], [-hx,-hy,hz]] },
+      { n: [1, 0, 0],  v: [[hx,-hy,hz], [hx,-hy,-hz], [hx,hy,-hz], [hx,hy,hz]] },
+      { n: [-1,0, 0],  v: [[-hx,-hy,-hz], [-hx,-hy,hz], [-hx,hy,hz], [-hx,hy,-hz]] }
+    ];
+    for (const f of faces) {
+      const i0 = this.addVertex(cx+f.v[0][0], cy+f.v[0][1], cz+f.v[0][2], f.n[0], f.n[1], f.n[2], 0, 0);
+      const i1 = this.addVertex(cx+f.v[1][0], cy+f.v[1][1], cz+f.v[1][2], f.n[0], f.n[1], f.n[2], 1, 0);
+      const i2 = this.addVertex(cx+f.v[2][0], cy+f.v[2][1], cz+f.v[2][2], f.n[0], f.n[1], f.n[2], 1, 1);
+      const i3 = this.addVertex(cx+f.v[3][0], cy+f.v[3][1], cz+f.v[3][2], f.n[0], f.n[1], f.n[2], 0, 1);
+      this.indices.push(i0, i1, i2, i0, i2, i3);
+    }
+  }
+
+  addLineSegmentOnBoard(x0, z0, x1, z1, y, thickness) {
+    const dx = x1 - x0, dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-4) return;
+    const nx = -dz / len * (thickness * 0.5);
+    const nz =  dx / len * (thickness * 0.5);
+    const i0 = this.addVertex(x0 - nx, y, z0 - nz, 0, 1, 0, 0, 0);
+    const i1 = this.addVertex(x0 + nx, y, z0 + nz, 0, 1, 0, 1, 0);
+    const i2 = this.addVertex(x1 + nx, y, z1 + nz, 0, 1, 0, 1, 1);
+    const i3 = this.addVertex(x1 - nx, y, z1 - nz, 0, 1, 0, 0, 1);
+    this.indices.push(i0, i1, i2, i0, i2, i3);
+  }
+
+  addPointedArch(cx, cy, cz, span, height, thickness, depth, rotY = 0) {
+    const steps = 12;
+    const cyRot = Math.cos(rotY), syRot = Math.sin(rotY);
+    const rot = (x, y, z) => [
+      cx + x * cyRot + z * syRot,
+      cy + y,
+      cz - x * syRot + z * cyRot
+    ];
+    for (let side of [-1, 1]) {
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps;
+        const t1 = (i + 1) / steps;
+        const x0 = side * (span * 0.5) * (1.0 - Math.pow(t0, 1.4));
+        const y0 = t0 * height;
+        const x1 = side * (span * 0.5) * (1.0 - Math.pow(t1, 1.4));
+        const y1 = t1 * height;
+        const xm = (x0 + x1) * 0.5;
+        const ym = (y0 + y1) * 0.5;
+        const segLen = Math.hypot(x1 - x0, y1 - y0);
+        const p = rot(xm, ym, 0);
+        this.addBox(p[0], p[1], p[2], thickness, segLen + thickness*0.35, depth);
+      }
+    }
+  }
+
+  build(gl) {
+    const posBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.positions), gl.STATIC_DRAW);
+
+    const normBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.normals), gl.STATIC_DRAW);
+
+    const uvBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.uvs), gl.STATIC_DRAW);
+
+    const idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.indices), gl.STATIC_DRAW);
+
+    return {
+      posBuf, normBuf, uvBuf, idxBuf,
+      count: this.indices.length
+    };
+  }
+}
+
+/* =========================================================================
+   4. WEBGL SHADERS (Procedural Marble, Volcanic Obsidian, Chu River & Hanzi Seal)
+   ========================================================================= */
+const VS_SOURCE = `
+  attribute vec3 aPosition;
+  attribute vec3 aNormal;
+  attribute vec2 aUV;
+
+  uniform mat4 uProjView;
+  uniform mat4 uModel;
+
+  varying vec3 vWorldPos;
+  varying vec3 vLocalPos;
+  varying vec3 vNormal;
+  varying vec2 vUV;
+
+  void main() {
+    vec4 worldPos = uModel * vec4(aPosition, 1.0);
+    vWorldPos = worldPos.xyz;
+    vLocalPos = aPosition;
+    vNormal = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNormal);
+    vUV = aUV;
+    gl_Position = uProjView * worldPos;
+  }
+`;
+
+const FS_SOURCE = `
+  precision highp float;
+
+  varying vec3 vWorldPos;
+  varying vec3 vLocalPos;
+  varying vec3 vNormal;
+  varying vec2 vUV;
+
+  uniform vec3 uCameraPos;
+  uniform float uTime;
+  uniform int uMaterialType;
+  /*
+     0 = Han White Polished Marble Piece (Carrara + Gold Veins)
+     1 = Chu Black Volcanic Obsidian Piece (Obsidian + Arcane Violet/Ember Veins)
+     2 = Xiangqi Sanctuary Altar Stone Slab (Honed Calacatta & Basalt)
+     3 = Chu River & Han Border Arcane Water Channel (楚河漢界)
+     4 = Gothic Cathedral Stone Architecture (Columns, Arches, Plinth)
+     5 = Legal Move Ring / Shockwave / Intersection Highlight
+     6 = Engraved Gold/Violet Grid Lines, Palace X-Diagonals & Stained Glass
+     7 = Hanzi Medallion Seal Crest (Sampled from uAtlasTex)
+  */
+  uniform vec3 uTint;
+  uniform float uSelectGlow;
+  uniform float uAttackHeat;
+  uniform float uAlpha;
+  uniform sampler2D uAtlasTex;
+  uniform vec4 uAtlasRect; // (uOffset, vOffset, uScale, vScale)
+
+  float hash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+
+  float noise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+          mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+          mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+
+  float fbm(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * noise(p);
+      p = p * 2.04 + vec3(1.7, 9.2, 3.4);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    if (uMaterialType == 7) {
+      // HANZI CALLIGRAPHY MEDALLION CREST
+      vec2 uv = uAtlasRect.xy + vUV * uAtlasRect.zw;
+      vec4 tex = texture2D(uAtlasTex, uv);
+      if (tex.a < 0.08) discard;
+      vec3 glowCol = tex.rgb * (1.15 + 0.35 * uSelectGlow + 0.55 * uAttackHeat);
+      gl_FragColor = vec4(glowCol, tex.a * uAlpha);
+      return;
+    }
+
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(uCameraPos - vWorldPos);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+
+    vec3 L1 = normalize(vec3(0.42, 0.86, 0.38));
+    vec3 L1Col = vec3(0.92, 0.94, 1.0);
+
+    float flicker = 0.93 + 0.07 * sin(uTime * 8.0 + vWorldPos.x * 2.5);
+    vec3 torchPos1 = vec3(5.2, 2.5, 5.2);
+    vec3 torchPos2 = vec3(-5.2, 2.5, -5.2);
+    vec3 L2 = normalize(torchPos1 - vWorldPos);
+    float dist2 = length(torchPos1 - vWorldPos);
+    float att2 = 1.0 / (1.0 + 0.04 * dist2 + 0.007 * dist2 * dist2);
+
+    vec3 L3 = normalize(torchPos2 - vWorldPos);
+    float dist3 = length(torchPos2 - vWorldPos);
+    float att3 = 1.0 / (1.0 + 0.04 * dist3 + 0.007 * dist3 * dist3);
+
+    vec3 baseColor = vec3(0.5);
+    float roughness = 0.3;
+    vec3 emissive = vec3(0.0);
+
+    if (uMaterialType == 0) {
+      // HAN WHITE CARRARA MARBLE WITH WARM GOLD & CINNABAR VEINS
+      vec3 p = vLocalPos * 3.4 + vec3(0.0, 0.4, 0.0);
+      float n = fbm(p);
+      float vein = abs(sin((vLocalPos.x + vLocalPos.y * 0.7 + n * 1.65) * 7.5));
+      float fineVein = smoothstep(0.0, 0.14, vein);
+      float goldVein = 1.0 - smoothstep(0.0, 0.045, vein);
+
+      vec3 alabaster = vec3(0.96, 0.94, 0.90);
+      vec3 softGrey = vec3(0.70, 0.66, 0.61);
+      vec3 kintsugiGold = vec3(0.90, 0.72, 0.36);
+
+      baseColor = mix(softGrey, alabaster, fineVein);
+      baseColor = mix(baseColor, kintsugiGold, goldVein * 0.68);
+      roughness = 0.15;
+
+      float runePulse = 0.5 + 0.5 * sin(uTime * 2.6 + vLocalPos.y * 4.0);
+      emissive += kintsugiGold * (goldVein * 0.25 * runePulse + fresnel * 0.16);
+      emissive += vec3(1.0, 0.85, 0.45) * uSelectGlow * (0.38 + 0.4 * fresnel);
+      emissive += vec3(1.0, 0.55, 0.2) * uAttackHeat * 0.85;
+
+    } else if (uMaterialType == 1) {
+      // CHU BLACK VOLCANIC OBSIDIAN WITH ARCANE VIOLET & CRIMSON MAGMA VEINS
+      vec3 p = vLocalPos * 3.8 + vec3(2.1, 1.3, 0.7);
+      float n = fbm(p);
+      float crack = abs(sin((vLocalPos.z - vLocalPos.y * 0.8 + n * 1.8) * 8.0));
+      float magmaMask = 1.0 - smoothstep(0.0, 0.055, crack);
+
+      vec3 obsidianGlass = vec3(0.065, 0.07, 0.105);
+      vec3 obsidianFacet = vec3(0.14, 0.15, 0.22);
+      baseColor = mix(obsidianGlass, obsidianFacet, n);
+      roughness = 0.08;
+
+      float pulse = 0.6 + 0.4 * sin(uTime * 3.0 - vLocalPos.y * 5.0);
+      vec3 arcaneViolet = vec3(0.75, 0.48, 1.0);
+      vec3 emberCrimson = vec3(1.0, 0.28, 0.45);
+      vec3 veinGlow = mix(arcaneViolet, emberCrimson, uAttackHeat);
+
+      emissive += veinGlow * magmaMask * (0.68 * pulse + uAttackHeat * 1.2);
+      emissive += arcaneViolet * fresnel * (0.30 + 0.45 * uSelectGlow);
+      emissive += emberCrimson * uAttackHeat * (0.5 + 0.5 * fresnel);
+
+    } else if (uMaterialType == 2) {
+      // XIANGQI ALTAR TABLET SURFACE (Polished Dark Sanctuary Basalt with Subtle Veins)
+      float n = fbm(vWorldPos * 1.6);
+      float v = smoothstep(0.02, 0.22, abs(sin(vWorldPos.x * 2.5 + n * 2.5)));
+      baseColor = mix(vec3(0.14, 0.15, 0.20), vec3(0.22, 0.23, 0.29), v);
+      // Highlight the 3x3 Imperial Palaces subtly
+      if (abs(vWorldPos.x) <= 1.05 && (abs(vWorldPos.z - 3.5) <= 1.05 || abs(vWorldPos.z + 3.5) <= 1.05)) {
+        baseColor = mix(baseColor, vec3(0.28, 0.25, 0.24), 0.42);
+      }
+      roughness = 0.20;
+
+    } else if (uMaterialType == 3) {
+      // CHU RIVER & HAN BORDER (楚河 / 漢界) — Shimmering Obsidian-Jade Sanctuary Channel
+      float wave = sin(vWorldPos.x * 3.5 + uTime * 2.2) * cos(vWorldPos.z * 6.0 - uTime * 1.6);
+      float n = fbm(vec3(vWorldPos.xz * 2.2, uTime * 0.35));
+      baseColor = mix(vec3(0.07, 0.11, 0.18), vec3(0.14, 0.22, 0.34), n + wave * 0.15);
+      roughness = 0.06;
+      emissive += vec3(0.22, 0.38, 0.62) * (0.18 + 0.08 * wave);
+
+    } else if (uMaterialType == 4) {
+      // GOTHIC CATHEDRAL ARCHITECTURE
+      float n = fbm(vWorldPos * 0.75);
+      baseColor = mix(vec3(0.13, 0.14, 0.19), vec3(0.24, 0.25, 0.32), n) * uTint;
+      roughness = 0.5;
+
+      float rosePool = exp(-0.018 * dot(vWorldPos.xz, vWorldPos.xz));
+      float angle = atan(vWorldPos.z, vWorldPos.x);
+      vec3 stainedColor = 0.5 + 0.5 * cos(angle * 6.0 + vec3(0.0, 2.1, 4.2));
+      emissive += stainedColor * rosePool * 0.075 * max(N.y, 0.25);
+
+    } else if (uMaterialType == 5) {
+      // MAGIC RUNE / LEGAL INTERSECTION RING / SHOCKWAVE
+      float radial = length(vUV - vec2(0.5)) * 2.0;
+      float ring = smoothstep(0.55, 0.78, radial) * (1.0 - smoothstep(0.85, 1.0, radial));
+      float innerDisc = 1.0 - smoothstep(0.0, 0.42, radial);
+      float alphaMask = max(ring * 0.95, innerDisc * 0.45) * uAlpha;
+      gl_FragColor = vec4(uTint * 1.35, alphaMask);
+      return;
+
+    } else if (uMaterialType == 6) {
+      // CARVED GOLD GRID LINES, PALACE DIAGONALS & STAINED GLASS EMISSIVES
+      float glowPulse = 0.90 + 0.10 * sin(uTime * 4.5 + vWorldPos.x * 2.0);
+      gl_FragColor = vec4(uTint * glowPulse, uAlpha);
+      return;
+    }
+
+    float diff1 = max(dot(N, L1), 0.0);
+    vec3 H1 = normalize(L1 + V);
+    float specPower = mix(96.0, 12.0, roughness);
+    float specStrength = mix(0.85, 0.12, roughness);
+    float spec1 = pow(max(dot(N, H1), 0.0), specPower) * specStrength;
+
+    float diff2 = max(dot(N, L2), 0.0) * att2 * flicker;
+    vec3 H2 = normalize(L2 + V);
+    float spec2 = pow(max(dot(N, H2), 0.0), specPower) * specStrength * att2 * flicker;
+
+    float diff3 = max(dot(N, L3), 0.0) * att3 * flicker;
+    vec3 H3 = normalize(L3 + V);
+    float spec3 = pow(max(dot(N, H3), 0.0), specPower) * specStrength * att3 * flicker;
+
+    vec3 ambient = baseColor * vec3(0.28, 0.29, 0.36);
+    vec3 torchColor1 = vec3(1.0, 0.76, 0.42);
+    vec3 torchColor2 = vec3(0.75, 0.58, 1.0);
+
+    vec3 color = ambient
+      + (baseColor * diff1 * 0.65 + vec3(spec1)) * L1Col
+      + (baseColor * diff2 * 0.88 + vec3(spec2)) * torchColor1
+      + (baseColor * diff3 * 0.72 + vec3(spec3)) * torchColor2
+      + emissive;
+
+    float camDist = length(vWorldPos - uCameraPos);
+    float fogFactor = clamp((camDist - 15.0) / 32.0, 0.0, 0.85);
+    vec3 fogColor = vec3(0.045, 0.05, 0.07);
+    color = mix(color, fogColor, fogFactor);
+
+    color = color / (color + vec3(0.85));
+    color = pow(color, vec3(1.0 / 1.12));
+
+    gl_FragColor = vec4(color, uAlpha);
+  }
+`;
+
+/* =========================================================================
+   5. INITIALIZE WEBGL, HANZI TEXTURE ATLAS & XIANGQI MESHES
+   ========================================================================= */
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SOURCE));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SOURCE));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const loc = {
+  aPosition: gl.getAttribLocation(prog, 'aPosition'),
+  aNormal: gl.getAttribLocation(prog, 'aNormal'),
+  aUV: gl.getAttribLocation(prog, 'aUV'),
+  uProjView: gl.getUniformLocation(prog, 'uProjView'),
+  uModel: gl.getUniformLocation(prog, 'uModel'),
+  uCameraPos: gl.getUniformLocation(prog, 'uCameraPos'),
+  uTime: gl.getUniformLocation(prog, 'uTime'),
+  uMaterialType: gl.getUniformLocation(prog, 'uMaterialType'),
+  uTint: gl.getUniformLocation(prog, 'uTint'),
+  uSelectGlow: gl.getUniformLocation(prog, 'uSelectGlow'),
+  uAttackHeat: gl.getUniformLocation(prog, 'uAttackHeat'),
+  uAlpha: gl.getUniformLocation(prog, 'uAlpha'),
+  uAtlasTex: gl.getUniformLocation(prog, 'uAtlasTex'),
+  uAtlasRect: gl.getUniformLocation(prog, 'uAtlasRect')
+};
+
+gl.enable(gl.DEPTH_TEST);
+gl.enable(gl.CULL_FACE);
+gl.cullFace(gl.BACK);
+gl.enable(gl.BLEND);
+gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+// Generate High-DPI Hanzi Character Medallion Texture Atlas (7 piece types x 2 factions = 14 cells)
+const PIECE_ORDER = ['k', 'a', 'b', 'n', 'r', 'c', 'p'];
+const HANZI_MAP = {
+  w: { k: '帥', a: '仕', b: '相', n: '傌', r: '俥', c: '炮', p: '兵' },
+  b: { k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒' }
+};
+
+let atlasTexture = null;
+function createHanziAtlas() {
+  const cnv = document.createElement('canvas');
+  cnv.width = 1024;
+  cnv.height = 256;
+  const ctx = cnv.getContext('2d');
+  ctx.clearRect(0, 0, cnv.width, cnv.height);
+
+  const cellW = 128, cellH = 128;
+  for (let row = 0; row < 2; row++) {
+    const color = row === 0 ? 'w' : 'b';
+    for (let col = 0; col < 7; col++) {
+      const pType = PIECE_ORDER[col];
+      const char = HANZI_MAP[color][pType];
+      const cx = col * cellW + cellW * 0.5;
+      const cy = row * cellH + cellH * 0.5;
+
+      // Medallion background & double ring
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+      ctx.fillStyle = color === 'w' ? 'rgba(34, 24, 14, 0.88)' : 'rgba(14, 12, 24, 0.92)';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = color === 'w' ? '#f5cd79' : '#c49bff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = color === 'w' ? 'rgba(245, 205, 121, 0.55)' : 'rgba(196, 155, 255, 0.55)';
+      ctx.stroke();
+
+      // Bold Hanzi glyph
+      ctx.font = 'bold 64px "Noto Serif CJK SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color === 'w' ? '#ffdf9a' : '#e0c6ff';
+      ctx.shadowColor = color === 'w' ? '#ff9f43' : '#9c6bff';
+      ctx.shadowBlur = 8;
+      ctx.fillText(char, cx, cy + 3);
+      ctx.restore();
+    }
+  }
+
+  atlasTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cnv);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+createHanziAtlas();
+
+function getAtlasRect(color, type) {
+  const col = PIECE_ORDER.indexOf(type);
+  const row = color === 'w' ? 0 : 1;
+  return [col * (128 / 1024), row * 0.5, 128 / 1024, 0.5];
+}
+
+const meshes = {};
+
+// Coordinate mapping for 9 files (c = 0..8) x 10 ranks (r = 0..9)
+function boardToWorld(r, c) {
+  return [(c - 4.0) * 0.92, 0.0, (r - 4.5) * 0.92];
+}
+
+function createArticulatedMeshes() {
+  // 1. Xiangqi Altar Board Surface & Chu River Channel
+  const boardMB = new MeshBuilder();
+  // North & South Stone Tablets flanking the Chu River
+  boardMB.addBox(0, -0.06, -2.35, 8.2, 0.12, 3.95);
+  boardMB.addBox(0, -0.06,  2.35, 8.2, 0.12, 3.95);
+  meshes.boardSurface = boardMB.build(gl);
+
+  const riverMB = new MeshBuilder();
+  riverMB.addBox(0, -0.075, 0.0, 8.15, 0.11, 0.88);
+  meshes.river = riverMB.build(gl);
+
+  // 2. Carved Gold 9x10 Grid Lines, 3x3 Imperial Palace Diagonals & Fiducial Marks
+  const gridMB = new MeshBuilder();
+  const yLine = 0.008;
+  const thick = 0.032;
+
+  // 10 Horizontal Rank Lines (r = 0..9)
+  for (let r = 0; r < 10; r++) {
+    const [x0, , z0] = boardToWorld(r, 0);
+    const [x1, , z1] = boardToWorld(r, 8);
+    gridMB.addLineSegmentOnBoard(x0, z0, x1, z1, yLine, thick);
+  }
+
+  // 9 Vertical File Lines (c = 0..8; inner files 1..7 split across the Chu River r=4..5)
+  for (let c = 0; c < 9; c++) {
+    if (c === 0 || c === 8) {
+      const [x0, , z0] = boardToWorld(0, c);
+      const [x1, , z1] = boardToWorld(9, c);
+      gridMB.addLineSegmentOnBoard(x0, z0, x1, z1, yLine, thick);
+    } else {
+      const [xa0, , za0] = boardToWorld(0, c);
+      const [xa1, , za1] = boardToWorld(4, c);
+      gridMB.addLineSegmentOnBoard(xa0, za0, xa1, za1, yLine, thick);
+
+      const [xb0, , zb0] = boardToWorld(5, c);
+      const [xb1, , zb1] = boardToWorld(9, c);
+      gridMB.addLineSegmentOnBoard(xb0, zb0, xb1, zb1, yLine, thick);
+    }
+  }
+
+  // Two 3x3 Imperial Palaces (九宮) Diagonal X-Lines
+  // North Palace (r: 0..2, c: 3..5)
+  {
+    const [x0, , z0] = boardToWorld(0, 3);
+    const [x1, , z1] = boardToWorld(2, 5);
+    gridMB.addLineSegmentOnBoard(x0, z0, x1, z1, yLine, thick * 1.1);
+    const [x2, , z2] = boardToWorld(0, 5);
+    const [x3, , z3] = boardToWorld(2, 3);
+    gridMB.addLineSegmentOnBoard(x2, z2, x3, z3, yLine, thick * 1.1);
+  }
+  // South Palace (r: 7..9, c: 3..5)
+  {
+    const [x0, , z0] = boardToWorld(7, 3);
+    const [x1, , z1] = boardToWorld(9, 5);
+    gridMB.addLineSegmentOnBoard(x0, z0, x1, z1, yLine, thick * 1.1);
+    const [x2, , z2] = boardToWorld(7, 5);
+    const [x3, , z3] = boardToWorld(9, 3);
+    gridMB.addLineSegmentOnBoard(x2, z2, x3, z3, yLine, thick * 1.1);
+  }
+
+  // Fiducial Cross Marks at Cannon & Soldier positions
+  const fiducials = [
+    [2,1],[2,7],[7,1],[7,7],
+    [3,0],[3,2],[3,4],[3,6],[3,8],
+    [6,0],[6,2],[6,4],[6,6],[6,8]
+  ];
+  for (const [fr, fc] of fiducials) {
+    const [fx, , fz] = boardToWorld(fr, fc);
+    const d = 0.08, l = 0.11;
+    for (const sx of [-1, 1]) {
+      if ((fc === 0 && sx < 0) || (fc === 8 && sx > 0)) continue;
+      for (const sz of [-1, 1]) {
+        gridMB.addLineSegmentOnBoard(fx + sx*d, fz + sz*d, fx + sx*(d+l), fz + sz*d, yLine, 0.02);
+        gridMB.addLineSegmentOnBoard(fx + sx*d, fz + sz*d, fx + sx*d, fz + sz*(d+l), yLine, 0.02);
+      }
+    }
+  }
+  meshes.gridLines = gridMB.build(gl);
+
+  // 3. Flat Quad Disc for Legal Move Rings, Shockwaves & Hanzi Seal Medallion
+  const discMB = new MeshBuilder();
+  const h = 0.39;
+  const i0 = discMB.addVertex(-h, 0.015,  h, 0, 1, 0, 0, 0);
+  const i1 = discMB.addVertex( h, 0.015,  h, 0, 1, 0, 1, 0);
+  const i2 = discMB.addVertex( h, 0.015, -h, 0, 1, 0, 1, 1);
+  const i3 = discMB.addVertex(-h, 0.015, -h, 0, 1, 0, 0, 1);
+  discMB.indices.push(i0, i1, i2, i0, i2, i3);
+  meshes.disc = discMB.build(gl);
+
+  // Tilted Medallion Quad for Crisp Unobstructed Hanzi Character Display on each Piece
+  const sealMB = new MeshBuilder();
+  const sr = 0.23;
+  const s0 = sealMB.addVertex(-sr, -sr, 0.0, 0, 0, 1, 0, 1);
+  const s1 = sealMB.addVertex( sr, -sr, 0.0, 0, 0, 1, 1, 1);
+  const s2 = sealMB.addVertex( sr,  sr, 0.0, 0, 0, 1, 1, 0);
+  const s3 = sealMB.addVertex(-sr,  sr, 0.0, 0, 0, 1, 0, 0);
+  sealMB.indices.push(s0, s1, s2, s0, s2, s3);
+  meshes.seal = sealMB.build(gl);
+
+  // 4. Shared Xiangqi Octagonal/Beveled Medallion Pedestal Base (Lower Articulated Part)
+  const baseMB = new MeshBuilder();
+  baseMB.addLathe([
+    [0.0,  0.0],
+    [0.35, 0.0],
+    [0.37, 0.09],
+    [0.34, 0.20],
+    [0.29, 0.25],
+    [0.0,  0.25]
+  ], 16);
+  meshes.pieceBase = baseMB.build(gl);
+
+  // 5. Articulated 3D Sculpted Upper Figures for all 7 Xiangqi Piece Types:
+  // p = SOLDIER (兵 / 卒): Imperial Halberdier Foot-Guard with Shield & Ji Halberd
+  const soldierMB = new MeshBuilder();
+  soldierMB.addLathe([
+    [0.18, 0.25],
+    [0.14, 0.48],
+    [0.17, 0.56],
+    [0.12, 0.64],
+    [0.15, 0.76],
+    [0.0,  0.84]
+  ], 16);
+  soldierMB.addBox(0.17, 0.62, 0.06, 0.03, 0.65, 0.03);
+  soldierMB.addBox(0.17, 0.94, 0.06, 0.06, 0.16, 0.07);
+  meshes.p = soldierMB.build(gl);
+
+  // c = CANNON (炮 / 砲): Articulated Siege Bombard / Dragon Cannon on Carriage
+  const cannonMB = new MeshBuilder();
+  // Carriage cheeks
+  cannonMB.addBox(-0.13, 0.36, 0, 0.06, 0.22, 0.34);
+  cannonMB.addBox( 0.13, 0.36, 0, 0.06, 0.22, 0.34);
+  // Angled Cannon Barrel + Muzzle Ring
+  cannonMB.addBox(0, 0.52, 0.06, 0.16, 0.16, 0.56);
+  cannonMB.addBox(0, 0.56, 0.32, 0.20, 0.20, 0.08);
+  cannonMB.addBox(0, 0.48, -0.22, 0.11, 0.11, 0.12);
+  meshes.c = cannonMB.build(gl);
+
+  // r = CHARIOT (俥 / 車): Armored War Chariot / Pagoda Siege Tower
+  const chariotMB = new MeshBuilder();
+  chariotMB.addLathe([
+    [0.21, 0.25],
+    [0.24, 0.35],
+    [0.20, 0.78],
+    [0.27, 0.86],
+    [0.26, 1.04],
+    [0.16, 1.08],
+    [0.0,  1.14]
+  ], 16);
+  // Chariot wheel shields & battlements
+  chariotMB.addBox(-0.23, 0.45, 0, 0.05, 0.34, 0.34);
+  chariotMB.addBox( 0.23, 0.45, 0, 0.05, 0.34, 0.34);
+  for (let a = 0; a < 4; a++) {
+    const ang = a * Math.PI * 0.5;
+    chariotMB.addBox(Math.cos(ang)*0.20, 1.12, Math.sin(ang)*0.20, 0.10, 0.14, 0.10);
+  }
+  meshes.r = chariotMB.build(gl);
+
+  // n = HORSE (傌 / 馬): Armored Imperial Warhorse with Mane & Lance
+  const horseMB = new MeshBuilder();
+  horseMB.addLathe([
+    [0.19, 0.25],
+    [0.21, 0.48],
+    [0.15, 0.72],
+    [0.0,  0.78]
+  ], 16);
+  horseMB.addBox(0, 0.72, 0.04, 0.19, 0.34, 0.25);
+  horseMB.addBox(0, 0.94, 0.14, 0.16, 0.18, 0.30);
+  horseMB.addBox(0, 0.88, 0.26, 0.11, 0.11, 0.18);
+  horseMB.addBox(-0.06, 1.08, 0.05, 0.035, 0.12, 0.05);
+  horseMB.addBox( 0.06, 1.08, 0.05, 0.035, 0.12, 0.05);
+  horseMB.addBox(0, 0.85, -0.10, 0.05, 0.36, 0.09);
+  meshes.n = horseMB.build(gl);
+
+  // b = ELEPHANT / MINISTER (相 / 象): Armored War Elephant with Tusks & Howdah Tower
+  const elephantMB = new MeshBuilder();
+  elephantMB.addLathe([
+    [0.23, 0.25],
+    [0.26, 0.52],
+    [0.22, 0.82],
+    [0.18, 0.98],
+    [0.0,  1.05]
+  ], 18);
+  // Trunk & Dual Curved Ivory/Obsidian Tusks
+  elephantMB.addBox(0, 0.68, 0.24, 0.10, 0.36, 0.10);
+  elephantMB.addBox(-0.11, 0.64, 0.26, 0.04, 0.18, 0.18);
+  elephantMB.addBox( 0.11, 0.64, 0.26, 0.04, 0.18, 0.18);
+  // Howdah pavilion crest
+  elephantMB.addBox(0, 1.08, 0, 0.22, 0.16, 0.22);
+  meshes.b = elephantMB.build(gl);
+
+  // a = ADVISOR / MANDARIN GUARD (仕 / 士): Palace Scholar-Guard with Twin Glaives
+  const advisorMB = new MeshBuilder();
+  advisorMB.addLathe([
+    [0.19, 0.25],
+    [0.21, 0.45],
+    [0.14, 0.82],
+    [0.19, 1.00],
+    [0.15, 1.16],
+    [0.05, 1.30],
+    [0.0,  1.36]
+  ], 20);
+  advisorMB.addBox(-0.19, 0.78, 0.08, 0.03, 0.78, 0.04);
+  advisorMB.addBox( 0.19, 0.78, 0.08, 0.03, 0.78, 0.04);
+  meshes.a = advisorMB.build(gl);
+
+  // k = GENERAL / EMPEROR (帥 / 將): Supreme Commander with Imperial Mian旒 Crown & Dragon Sword
+  const generalMB = new MeshBuilder();
+  generalMB.addLathe([
+    [0.22, 0.25],
+    [0.25, 0.48],
+    [0.16, 0.92],
+    [0.23, 1.14],
+    [0.20, 1.34],
+    [0.24, 1.48],
+    [0.0,  1.56]
+  ], 24);
+  // Flat Imperial Mian Crown Mortarboard + Finial
+  generalMB.addBox(0, 1.60, 0, 0.34, 0.05, 0.42);
+  generalMB.addBox(0, 1.68, 0, 0.08, 0.14, 0.08);
+  // Imperial Dragon Jian Broadsword held down the front
+  generalMB.addBox(0, 0.82, 0.23, 0.055, 0.86, 0.025);
+  generalMB.addBox(0, 1.12, 0.23, 0.22, 0.045, 0.045);
+  meshes.k = generalMB.build(gl);
+
+  // 6. Voronoi Crystalline Stone Shard Mesh
+  const shardMB = new MeshBuilder();
+  shardMB.addLathe([
+    [0.0, -0.14],
+    [0.13, -0.05],
+    [0.09,  0.08],
+    [0.0,   0.15]
+  ], 5);
+  meshes.shard = shardMB.build(gl);
+
+  // 7. Gothic Cathedral Sanctuary Architecture framing the 9x10 Xiangqi Altar
+  const cathMB = new MeshBuilder();
+  // Carved Stone Border Rim around the 9x10 Board
+  cathMB.addBox(0, -0.02, -4.55, 8.95, 0.18, 0.45);
+  cathMB.addBox(0, -0.02,  4.55, 8.95, 0.18, 0.45);
+  cathMB.addBox(-4.26, -0.02, 0, 0.45, 0.18, 9.55);
+  cathMB.addBox( 4.26, -0.02, 0, 0.45, 0.18, 9.55);
+
+  // Stepped Gothic Altar Plinth
+  cathMB.addBox(0, -0.22, 0, 9.6, 0.24, 10.4);
+  cathMB.addBox(0, -0.48, 0, 10.8, 0.28, 11.6);
+  cathMB.addBox(0, -0.82, 0, 12.4, 0.40, 13.2);
+  cathMB.addBox(0, -1.12, 0, 44.0, 0.20, 44.0);
+
+  // Clustered Gothic Columns + Pointed Sanctuary Arches
+  const colPositions = [
+    [-6.4, -6.8], [-2.3, -7.2], [2.3, -7.2], [6.4, -6.8],
+    [-6.4,  6.8], [ 6.4,  6.8], [-9.8, -2.5], [9.8, -2.5]
+  ];
+  for (const [cx, cz] of colPositions) {
+    cathMB.addBox(cx, -0.45, cz, 1.15, 1.1, 1.15);
+    cathMB.addBox(cx, 1.95, cz, 0.68, 4.0, 0.68);
+    cathMB.addBox(cx+0.34, 1.95, cz, 0.26, 4.0, 0.26);
+    cathMB.addBox(cx-0.34, 1.95, cz, 0.26, 4.0, 0.26);
+    cathMB.addBox(cx, 1.95, cz+0.34, 0.26, 4.0, 0.26);
+    cathMB.addBox(cx, 1.95, cz-0.34, 0.26, 4.0, 0.26);
+    cathMB.addBox(cx, 4.0, cz, 1.15, 0.38, 1.15);
+  }
+
+  // Pointed Gothic Arcade Arches directly visible in the horizon behind the board
+  cathMB.addPointedArch(-4.35, 1.2, -7.0, 3.9, 2.8, 0.28, 0.48, 0);
+  cathMB.addPointedArch( 0.0,  1.2, -7.2, 4.4, 3.3, 0.32, 0.52, 0);
+  cathMB.addPointedArch( 4.35, 1.2, -7.0, 3.9, 2.8, 0.28, 0.48, 0);
+  cathMB.addPointedArch( 0.0,  4.0, -6.8, 12.8, 3.8, 0.36, 0.55, 0);
+  cathMB.addPointedArch(-6.4,  1.5,  0.0, 13.6, 4.2, 0.36, 0.55, Math.PI * 0.5);
+  cathMB.addPointedArch( 6.4,  1.5,  0.0, 13.6, 4.2, 0.36, 0.55, Math.PI * 0.5);
+
+  // 4 Corner Sanctuary Torch Braziers
+  const brazierCoords = [[-5.05, -5.35], [5.05, -5.35], [-5.05, 5.35], [5.05, 5.35]];
+  for (const [bx, bz] of brazierCoords) {
+    cathMB.addBox(bx, 0.38, bz, 0.42, 1.35, 0.42);
+    cathMB.addBox(bx, 1.12, bz, 0.78, 0.22, 0.78);
+  }
+  meshes.cathedral = cathMB.build(gl);
+
+  // 8. Stained Glass Rose Window, Lancet Tracery & Brazier Flame Emissives
+  const roseMB = new MeshBuilder();
+  const petals = 16;
+  for (let i = 0; i < petals; i++) {
+    const a = (i / petals) * Math.PI * 2;
+    roseMB.addBox(Math.cos(a)*1.48, 2.75 + Math.sin(a)*1.48, -7.5, 0.28, 0.28, 0.12);
+    roseMB.addBox(Math.cos(a)*0.80, 2.75 + Math.sin(a)*0.80, -7.5, 0.20, 0.20, 0.12);
+  }
+  roseMB.addBox(0, 2.75, -7.5, 0.42, 0.42, 0.12);
+  roseMB.addBox(-4.35, 2.3, -7.3, 0.22, 1.65, 0.10);
+  roseMB.addBox( 4.35, 2.3, -7.3, 0.22, 1.65, 0.10);
+  for (const [bx, bz] of brazierCoords) {
+    roseMB.addBox(bx, 1.38, bz, 0.36, 0.42, 0.36);
+    roseMB.addBox(bx, 1.62, bz, 0.20, 0.35, 0.20);
+  }
+  meshes.roseWindow = roseMB.build(gl);
+}
+
+createArticulatedMeshes();
+
+/* =========================================================================
+   6. COMPLETE 32-PIECE CHINESE CHESS (XIANGQI) ENGINE & AI
+   ========================================================================= */
+const PIECE_VALUES = { k: 20000, r: 900, c: 450, n: 400, b: 200, a: 200, p: 120 };
+const PIECE_NAMES = {
+  k: 'General (帥/將)',
+  a: 'Advisor (仕/士)',
+  b: 'Elephant (相/象)',
+  n: 'Horse (傌/馬)',
+  r: 'Chariot (俥/車)',
+  c: 'Cannon (炮/砲)',
+  p: 'Soldier (兵/卒)'
+};
+
+let board = []; // 10 rows (0..9) x 9 cols (0..8)
+let turn = 'w'; // 'w' = Han Marble (South, r=5..9), 'b' = Chu Obsidian (North, r=0..4)
+let moveHistory = [];
+let capturedByWhite = [];
+let capturedByBlack = [];
+let selectedSq = null;
+let legalMovesForSelected = [];
+let lastMove = null;
+let hintMove = null;
+let gameMode = 'ai-1';
+let gameOver = false;
+let nextPieceId = 1;
+
+let activeMoveAnim = null;
+let customPreviewAnim = null;
+let activeShards = [];
+let activeShockwaves = [];
+let floatingEmbers = [];
+
+for (let i = 0; i < 48; i++) {
+  floatingEmbers.push({
+    x: (Math.random() - 0.5) * 15,
+    y: Math.random() * 6.5 + 0.2,
+    z: (Math.random() - 0.5) * 15,
+    vy: 0.22 + Math.random() * 0.35,
+    phase: Math.random() * Math.PI * 2,
+    color: i % 2 === 0 ? [0.95, 0.76, 0.38] : [0.72, 0.48, 1.0]
+  });
+}
+
+// Create 3D-projected Coordinate Labels & Chu River / Han Border Inscriptions
+const coordAnchors = [];
+const coordOverlay = document.getElementById('coordOverlay');
+const filesStr = 'ABCDEFGHI';
+for (let c = 0; c < 9; c++) {
+  const fEl = document.createElement('div');
+  fEl.className = 'board-coord';
+  fEl.textContent = `${filesStr[c]}${c + 1}`;
+  coordOverlay.appendChild(fEl);
+  coordAnchors.push({ el: fEl, pos: [(c - 4.0) * 0.92, -0.02, 4.62] });
+}
+for (let r = 0; r < 10; r++) {
+  const rEl = document.createElement('div');
+  rEl.className = 'board-coord';
+  rEl.textContent = String(10 - r);
+  coordOverlay.appendChild(rEl);
+  coordAnchors.push({ el: rEl, pos: [4.32, -0.02, (r - 4.5) * 0.92] });
+}
+// Chu River & Han Border Labels
+const chuEl = document.createElement('div');
+chuEl.className = 'river-label';
+chuEl.textContent = '楚 河';
+coordOverlay.appendChild(chuEl);
+coordAnchors.push({ el: chuEl, pos: [-2.0, 0.02, 0.0] });
+
+const hanEl = document.createElement('div');
+hanEl.className = 'river-label';
+hanEl.textContent = '漢 界';
+coordOverlay.appendChild(hanEl);
+coordAnchors.push({ el: hanEl, pos: [2.0, 0.02, 0.0] });
+
+function updateCoordLabels(pvMat) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  for (const item of coordAnchors) {
+    const [x, y, z] = item.pos;
+    const cx = pvMat[0]*x + pvMat[4]*y + pvMat[8]*z + pvMat[12];
+    const cy = pvMat[1]*x + pvMat[5]*y + pvMat[9]*z + pvMat[13];
+    const cw = pvMat[3]*x + pvMat[7]*y + pvMat[11]*z + pvMat[15];
+    if (cw <= 0.1) {
+      item.el.style.display = 'none';
+      continue;
+    }
+    const sx = (cx / cw * 0.5 + 0.5) * w;
+    const sy = (-cy / cw * 0.5 + 0.5) * h;
+    item.el.style.display = 'block';
+    item.el.style.left = `${sx}px`;
+    item.el.style.top = `${sy}px`;
+  }
+}
+
+function initBoard() {
+  board = Array.from({ length: 10 }, () => Array(9).fill(null));
+  const backRank = ['r', 'n', 'b', 'a', 'k', 'a', 'b', 'n', 'r'];
+  nextPieceId = 1;
+
+  const makePiece = (color, type) => ({
+    id: nextPieceId++,
+    color,
+    type,
+    hanzi: HANZI_MAP[color][type],
+    phase: Math.random() * 6.28
+  });
+
+  // Back Ranks (r = 0 for Chu Obsidian, r = 9 for Han Marble)
+  for (let c = 0; c < 9; c++) {
+    board[0][c] = makePiece('b', backRank[c]);
+    board[9][c] = makePiece('w', backRank[c]);
+  }
+  // Cannons (炮 / 砲) at r = 2, 7 and c = 1, 7
+  board[2][1] = makePiece('b', 'c');
+  board[2][7] = makePiece('b', 'c');
+  board[7][1] = makePiece('w', 'c');
+  board[7][7] = makePiece('w', 'c');
+
+  // Soldiers (兵 / 卒) at r = 3, 6 and c = 0, 2, 4, 6, 8
+  for (let c = 0; c < 9; c += 2) {
+    board[3][c] = makePiece('b', 'p');
+    board[6][c] = makePiece('w', 'p');
+  }
+
+  turn = 'w';
+  moveHistory = [];
+  capturedByWhite = [];
+  capturedByBlack = [];
+  selectedSq = null;
+  legalMovesForSelected = [];
+  lastMove = null;
+  hintMove = null;
+  gameOver = false;
+  activeMoveAnim = null;
+  customPreviewAnim = null;
+  activeShards = [];
+  activeShockwaves = [];
+  updateHUD();
+  updateSelectionPill(null);
+}
+
+function cloneState() {
+  return {
+    board: board.map(row => row.map(cell => cell ? { ...cell } : null)),
+    turn,
+    capturedByWhite: [...capturedByWhite],
+    capturedByBlack: [...capturedByBlack],
+    lastMove: lastMove ? { ...lastMove } : null
+  };
+}
+
+function inBounds(r, c) {
+  return r >= 0 && r < 10 && c >= 0 && c < 9;
+}
+
+function inPalace(color, r, c) {
+  if (c < 3 || c > 5) return false;
+  return color === 'w' ? (r >= 7 && r <= 9) : (r >= 0 && r <= 2);
+}
+
+function getPseudoMoves(b, r, c) {
+  const p = b[r][c];
+  if (!p) return [];
+  const moves = [];
+  const color = p.color;
+  const enemy = color === 'w' ? 'b' : 'w';
+
+  if (p.type === 'k') {
+    // General (帥 / 將): 1 step orthogonally inside 3x3 Palace
+    const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (inPalace(color, nr, nc)) {
+        if (!b[nr][nc] || b[nr][nc].color === enemy) {
+          moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: b[nr][nc] || null });
+        }
+      }
+    }
+    // Flying General attack check (if same file and zero pieces between Generals)
+    const dir = color === 'w' ? -1 : 1;
+    let nr = r + dir;
+    while (inBounds(nr, c)) {
+      if (b[nr][c]) {
+        if (b[nr][c].color === enemy && b[nr][c].type === 'k') {
+          moves.push({ fromR: r, fromC: c, toR: nr, toC: c, capture: b[nr][c] });
+        }
+        break;
+      }
+      nr += dir;
+    }
+
+  } else if (p.type === 'a') {
+    // Advisor (仕 / 士): 1 step diagonally inside 3x3 Palace
+    const dirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (inPalace(color, nr, nc)) {
+        if (!b[nr][nc] || b[nr][nc].color === enemy) {
+          moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: b[nr][nc] || null });
+        }
+      }
+    }
+
+  } else if (p.type === 'b') {
+    // Elephant (相 / 象): 2 steps diagonally, cannot cross Chu River, blocked if Elephant's Eye is occupied
+    const dirs = [[-2,-2],[-2,2],[2,-2],[2,2]];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (!inBounds(nr, nc)) continue;
+      // Cannot cross Chu River
+      if (color === 'w' && nr < 5) continue;
+      if (color === 'b' && nr > 4) continue;
+      // Check Elephant's Eye (塞象眼)
+      if (b[r + dr/2][c + dc/2]) continue;
+      if (!b[nr][nc] || b[nr][nc].color === enemy) {
+        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: b[nr][nc] || null });
+      }
+    }
+
+  } else if (p.type === 'n') {
+    // Horse (傌 / 馬): 1 orthogonal + 1 diagonal outward, blocked if adjacent orthogonal leg is occupied (蹩馬腿)
+    const jumps = [
+      { dr: -2, dc: -1, legR: -1, legC:  0 },
+      { dr: -2, dc:  1, legR: -1, legC:  0 },
+      { dr:  2, dc: -1, legR:  1, legC:  0 },
+      { dr:  2, dc:  1, legR:  1, legC:  0 },
+      { dr: -1, dc: -2, legR:  0, legC: -1 },
+      { dr:  1, dc: -2, legR:  0, legC: -1 },
+      { dr: -1, dc:  2, legR:  0, legC:  1 },
+      { dr:  1, dc:  2, legR:  0, legC:  1 }
+    ];
+    for (const j of jumps) {
+      const nr = r + j.dr, nc = c + j.dc;
+      if (!inBounds(nr, nc)) continue;
+      if (b[r + j.legR][c + j.legC]) continue; // Horse leg blocked
+      if (!b[nr][nc] || b[nr][nc].color === enemy) {
+        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: b[nr][nc] || null });
+      }
+    }
+
+  } else if (p.type === 'r') {
+    // Chariot (俥 / 車): Orthogonal any distance
+    const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      while (inBounds(nr, nc)) {
+        if (!b[nr][nc]) {
+          moves.push({ fromR: r, fromC: c, toR: nr, toC: nc });
+        } else {
+          if (b[nr][nc].color === enemy) {
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: b[nr][nc] });
+          }
+          break;
+        }
+        nr += dr; nc += dc;
+      }
+    }
+
+  } else if (p.type === 'c') {
+    // Cannon (炮 / 砲): Moves like Chariot when non-capturing; captures by jumping over exactly one screen piece (炮架)
+    const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      let screenFound = false;
+      while (inBounds(nr, nc)) {
+        if (!screenFound) {
+          if (!b[nr][nc]) {
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc });
+          } else {
+            screenFound = true;
+          }
+        } else {
+          if (b[nr][nc]) {
+            if (b[nr][nc].color === enemy) {
+              moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: b[nr][nc], cannonJump: true });
+            }
+            break;
+          }
+        }
+        nr += dr; nc += dc;
+      }
+    }
+
+  } else if (p.type === 'p') {
+    // Soldier (兵 / 卒): 1 step forward; after crossing Chu River, also 1 step sideways
+    const forward = color === 'w' ? -1 : 1;
+    const crossedRiver = color === 'w' ? (r <= 4) : (r >= 5);
+    const dirs = [[forward, 0]];
+    if (crossedRiver) dirs.push([0, -1], [0, 1]);
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc].color === enemy)) {
+        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: b[nr][nc] || null });
+      }
+    }
+  }
+  return moves;
+}
+
+function applyMoveOnBoard(b, m) {
+  const nb = b.map(row => row.map(cell => cell ? { ...cell } : null));
+  nb[m.toR][m.toC] = nb[m.fromR][m.fromC];
+  nb[m.fromR][m.fromC] = null;
+  return nb;
+}
+
+function generalsFacingEachOther(b) {
+  let wK = null, bK = null;
+  for (let r = 0; r < 10; r++) {
+    for (let c = 3; c <= 5; c++) {
+      const p = b[r][c];
+      if (p && p.type === 'k') {
+        if (p.color === 'w') wK = { r, c };
+        else bK = { r, c };
+      }
+    }
+  }
+  if (!wK || !bK || wK.c !== bK.c) return false;
+  for (let r = bK.r + 1; r < wK.r; r++) {
+    if (b[r][wK.c]) return false;
+  }
+  return true;
+}
+
+function isInCheck(b, color) {
+  if (generalsFacingEachOther(b)) return true;
+  const enemy = color === 'w' ? 'b' : 'w';
+  let kr = -1, kc = -1;
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      const p = b[r][c];
+      if (p && p.color === color && p.type === 'k') {
+        kr = r; kc = c; break;
+      }
+    }
+  }
+  if (kr === -1) return true;
+
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      const p = b[r][c];
+      if (p && p.color === enemy) {
+        const moves = getPseudoMoves(b, r, c);
+        for (const m of moves) {
+          if (m.toR === kr && m.toC === kc) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function getLegalMovesForSquare(b, r, c) {
+  const p = b[r][c];
+  if (!p) return [];
+  const pseudo = getPseudoMoves(b, r, c);
+  return pseudo.filter(m => {
+    const nextB = applyMoveOnBoard(b, m);
+    return !isInCheck(nextB, p.color);
+  });
+}
+
+function getAllLegalMoves(b, color) {
+  const all = [];
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (b[r][c] && b[r][c].color === color) {
+        all.push(...getLegalMovesForSquare(b, r, c));
+      }
+    }
+  }
+  return all;
+}
+
+/* =========================================================================
+   7. CUSTOM 3D ANIMATIONS: IDLE, MOVE, ATTACK & VORONOI SHATTER PHYSICS
+   ========================================================================= */
+function spawnShatterExplosion(worldX, worldZ, victimColor, attackerWorldX, attackerWorldZ) {
+  playSound('shatter');
+  const dirX = worldX - attackerWorldX;
+  const dirZ = worldZ - attackerWorldZ;
+  const dLen = Math.hypot(dirX, dirZ) || 1;
+  const nx = dirX / dLen, nz = dirZ / dLen;
+
+  const numShards = 36;
+  for (let i = 0; i < numShards; i++) {
+    const spreadAngle = (Math.random() - 0.5) * Math.PI * 1.4;
+    const cosA = Math.cos(spreadAngle), sinA = Math.sin(spreadAngle);
+    const burstDirX = nx * cosA - nz * sinA;
+    const burstDirZ = nx * sinA + nz * cosA;
+    const speed = 1.6 + Math.random() * 3.8;
+    const hY = 0.18 + Math.random() * 1.25;
+
+    activeShards.push({
+      x: worldX + (Math.random() - 0.5) * 0.35,
+      y: hY,
+      z: worldZ + (Math.random() - 0.5) * 0.35,
+      vx: burstDirX * speed + (Math.random() - 0.5) * 1.5,
+      vy: 2.2 + Math.random() * 4.2,
+      vz: burstDirZ * speed + (Math.random() - 0.5) * 1.5,
+      rx: Math.random() * 6.28,
+      ry: Math.random() * 6.28,
+      rz: Math.random() * 6.28,
+      vrx: (Math.random() - 0.5) * 14,
+      vry: (Math.random() - 0.5) * 14,
+      vrz: (Math.random() - 0.5) * 14,
+      scale: [
+        0.55 + Math.random() * 0.85,
+        0.55 + Math.random() * 1.05,
+        0.55 + Math.random() * 0.85
+      ],
+      color: victimColor,
+      age: 0,
+      maxAge: 2.8 + Math.random() * 1.2
+    });
+  }
+
+  activeShockwaves.push({
+    x: worldX, z: worldZ,
+    age: 0, maxAge: 0.85,
+    maxRadius: 2.3,
+    color: victimColor === 'w' ? [0.95, 0.78, 0.38] : [0.75, 0.45, 1.0]
+  });
+  activeShockwaves.push({
+    x: worldX, z: worldZ,
+    age: 0.1, maxAge: 0.65,
+    maxRadius: 1.55,
+    color: [1.0, 0.38, 0.45]
+  });
+}
+
+function executeMove(move) {
+  const movingPiece = board[move.fromR][move.fromC];
+  if (!movingPiece) return;
+
+  const prevState = cloneState();
+  const capturedPiece = board[move.toR][move.toC];
+  const isAttack = !!capturedPiece;
+  const duration = isAttack ? 1.15 : 0.52;
+
+  activeMoveAnim = {
+    piece: { ...movingPiece },
+    fromR: move.fromR,
+    fromC: move.fromC,
+    toR: move.toR,
+    toC: move.toC,
+    capturedPiece: capturedPiece ? { ...capturedPiece } : null,
+    capturedR: move.toR,
+    capturedC: move.toC,
+    isAttack,
+    cannonJump: !!move.cannonJump,
+    moveObj: move,
+    prevState,
+    startTime: performance.now() * 0.001,
+    duration,
+    shatterTriggered: false
+  };
+
+  if (isAttack) playSound('attack');
+  else playSound('move');
+
+  selectedSq = null;
+  legalMovesForSelected = [];
+  hintMove = null;
+  updateSelectionPill(null);
+  document.getElementById('animStateLabel').textContent = isAttack ? 'Attack & Shatter' : 'Stride Move';
+}
+
+function finalizeAnimatedMove(anim) {
+  const m = anim.moveObj;
+  const piece = board[m.fromR][m.fromC];
+  if (!piece) return;
+
+  const files = 'abcdefghi';
+  const capSymbol = anim.isAttack ? 'x' : '-';
+  let notation = `${piece.hanzi}${files[m.fromC]}${10 - m.fromR}${capSymbol}${files[m.toC]}${10 - m.toR}`;
+
+  if (anim.capturedPiece) {
+    if (piece.color === 'w') capturedByWhite.push(anim.capturedPiece.hanzi);
+    else capturedByBlack.push(anim.capturedPiece.hanzi);
+  }
+
+  board = applyMoveOnBoard(board, m);
+  lastMove = { fromR: m.fromR, fromC: m.fromC, toR: m.toR, toC: m.toC };
+  turn = turn === 'w' ? 'b' : 'w';
+
+  const checkNow = isInCheck(board, turn);
+  const nextMoves = getAllLegalMoves(board, turn);
+  if (nextMoves.length === 0) {
+    gameOver = true;
+    notation += '#';
+  } else if (checkNow) {
+    notation += '+';
+  }
+
+  moveHistory.push({
+    notation,
+    color: piece.color,
+    isCapture: anim.isAttack,
+    prevState: anim.prevState
+  });
+
+  const [wx, , wz] = boardToWorld(m.toR, m.toC);
+  activeShockwaves.push({
+    x: wx, z: wz,
+    age: 0, maxAge: 0.45,
+    maxRadius: 0.85,
+    color: piece.color === 'w' ? [0.9, 0.78, 0.48] : [0.68, 0.48, 0.98]
+  });
+
+  document.getElementById('animStateLabel').textContent = 'Idle';
+  updateHUD();
+
+  if (!gameOver && turn === 'b' && gameMode.startsWith('ai')) {
+    setTimeout(makeAIMove, 260);
+  }
+}
+
+/* =========================================================================
+   8. XIANGQI GRANDMASTER AI ENGINE (Minimax + Alpha-Beta + Positional Bonus)
+   ========================================================================= */
+function evaluateBoard(b) {
+  let score = 0;
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      const p = b[r][c];
+      if (!p) continue;
+      let val = PIECE_VALUES[p.type];
+      // Soldier advancement & river-crossing bonus
+      if (p.type === 'p') {
+        if (p.color === 'w' && r <= 4) val += 75 + (4 - r) * 18;
+        if (p.color === 'b' && r >= 5) val += 75 + (r - 5) * 18;
+      }
+      // Central control bonus for Cannon, Horse, Chariot
+      if (p.type === 'c' || p.type === 'n' || p.type === 'r') {
+        val += (4 - Math.abs(c - 4)) * 12;
+      }
+      score += p.color === 'w' ? val : -val;
+    }
+  }
+  return score;
+}
+
+function findBestMove(color, depth) {
+  const moves = getAllLegalMoves(board, color);
+  if (moves.length === 0) return null;
+
+  moves.sort((a, b) => (b.capture ? PIECE_VALUES[b.capture.type] : 0) - (a.capture ? PIECE_VALUES[a.capture.type] : 0));
+
+  let bestMove = moves[0];
+  let bestVal = color === 'w' ? -Infinity : Infinity;
+
+  for (const m of moves) {
+    const nb = applyMoveOnBoard(board, m);
+    const val = minimax(nb, depth - 1, -Infinity, Infinity, color === 'b');
+    const jitter = gameMode === 'ai-1' ? (Math.random() - 0.5) * 40 : (Math.random() - 0.5) * 6;
+    const total = val + jitter;
+    if (color === 'w' && total > bestVal) { bestVal = total; bestMove = m; }
+    if (color === 'b' && total < bestVal) { bestVal = total; bestMove = m; }
+  }
+  return bestMove;
+}
+
+function minimax(b, depth, alpha, beta, maximizingWhite) {
+  if (depth === 0) return evaluateBoard(b);
+  const col = maximizingWhite ? 'w' : 'b';
+  const moves = getAllLegalMoves(b, col);
+  if (moves.length === 0) {
+    return maximizingWhite ? -50000 : 50000;
+  }
+  if (maximizingWhite) {
+    let maxEval = -Infinity;
+    for (const m of moves) {
+      const ev = minimax(applyMoveOnBoard(b, m), depth - 1, alpha, beta, false);
+      if (ev > maxEval) maxEval = ev;
+      if (ev > alpha) alpha = ev;
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (const m of moves) {
+      const ev = minimax(applyMoveOnBoard(b, m), depth - 1, alpha, beta, true);
+      if (ev < minEval) minEval = ev;
+      if (ev < beta) beta = ev;
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
+}
+
+function makeAIMove() {
+  if (gameOver || turn !== 'b' || activeMoveAnim) return;
+  const depth = gameMode === 'ai-2' ? 3 : 2;
+  const move = findBestMove('b', depth);
+  if (move) executeMove(move);
+}
+
+/* =========================================================================
+   9. UI NAVIGATION ACTIONS, ANIMATION STUDIO & COMMAND PARSER
+   ========================================================================= */
+function updateHUD() {
+  const turnPill = document.getElementById('turnPill');
+  const turnText = document.getElementById('turnText');
+  const alertEl = document.getElementById('statusAlert');
+
+  turnPill.className = 'turn-pill ' + (turn === 'w' ? 'white-turn' : 'black-turn');
+  const inChk = isInCheck(board, turn);
+
+  if (gameOver) {
+    const winner = turn === 'w' ? 'Chu Obsidian (將)' : 'Han Marble (帥)';
+    turnText.textContent = `Checkmate • ${winner} Triumphs`;
+    alertEl.textContent = 'Victory';
+    alertEl.classList.add('visible');
+  } else {
+    turnText.textContent = turn === 'w' ? "Han Marble's Turn (帥)" : "Chu Obsidian's Turn (將)";
+    if (inChk) {
+      alertEl.textContent = 'Check! 將軍';
+      alertEl.classList.add('visible');
+    } else {
+      alertEl.classList.remove('visible');
+    }
+  }
+
+  const capWEl = document.getElementById('capturedByWhite');
+  const capBEl = document.getElementById('capturedByBlack');
+  capWEl.innerHTML = capturedByWhite.map(h => `<span class="cap-piece obsidian">${h}</span>`).join('') || '<span style="font-size:11px;color:rgba(255,255,255,0.28);">None shattered yet</span>';
+  capBEl.innerHTML = capturedByBlack.map(h => `<span class="cap-piece marble">${h}</span>`).join('') || '<span style="font-size:11px;color:rgba(255,255,255,0.28);">None shattered yet</span>';
+
+  let activeCount = 0;
+  let matDiff = 0;
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      const p = board[r][c];
+      if (p) {
+        activeCount++;
+        if (p.type !== 'k') {
+          matDiff += p.color === 'w' ? PIECE_VALUES[p.type] : -PIECE_VALUES[p.type];
+        }
+      }
+    }
+  }
+  document.getElementById('pieceCountBadge').textContent = `${activeCount} Active`;
+  const soldierDiff = Math.round(matDiff / 100);
+  document.getElementById('whiteScoreBadge').textContent = soldierDiff > 0 ? `+${soldierDiff}` : (soldierDiff === 0 ? 'Even' : '');
+  document.getElementById('blackScoreBadge').textContent = soldierDiff < 0 ? `+${-soldierDiff}` : (soldierDiff === 0 ? 'Even' : '');
+
+  const logEl = document.getElementById('moveLog');
+  let html = '';
+  for (let i = 0; i < moveHistory.length; i += 2) {
+    const m1 = moveHistory[i];
+    const m2 = moveHistory[i + 1];
+    const c1 = m1.isCapture ? 'move-capture' : '';
+    const c2 = m2 && m2.isCapture ? 'move-capture' : '';
+    html += `<div class="move-pair">
+      <span class="move-num">${Math.floor(i / 2) + 1}.</span>
+      <span class="${c1}">${m1.notation}</span>
+      <span class="${c2}">${m2 ? m2.notation : ''}</span>
+    </div>`;
+  }
+  logEl.innerHTML = html || '<div style="color:rgba(255,255,255,0.3);font-size:11.5px;">Select any piece or click Demo Clash to witness Cannon &amp; Chariot strikes...</div>';
+  logEl.scrollTop = logEl.scrollHeight;
+  document.getElementById('moveCounterLabel').textContent = `Bout ${Math.floor(moveHistory.length / 2) + 1}`;
+}
+
+function setGameMode(mode) {
+  gameMode = mode;
+  document.getElementById('modeAI1').classList.toggle('active', mode === 'ai-1');
+  document.getElementById('modeAI2').classList.toggle('active', mode === 'ai-2');
+  document.getElementById('mode2P').classList.toggle('active', mode === '2p');
+  if (!gameOver && turn === 'b' && mode.startsWith('ai') && !activeMoveAnim) {
+    setTimeout(makeAIMove, 200);
+  }
+}
+
+function undoMove() {
+  if (activeMoveAnim || moveHistory.length === 0) return;
+  const popCount = (gameMode.startsWith('ai') && turn === 'w' && moveHistory.length >= 2) ? 2 : 1;
+  let targetState = null;
+  for (let i = 0; i < popCount; i++) {
+    const entry = moveHistory.pop();
+    if (entry) targetState = entry.prevState;
+  }
+  if (targetState) {
+    board = targetState.board;
+    turn = targetState.turn;
+    capturedByWhite = targetState.capturedByWhite;
+    capturedByBlack = targetState.capturedByBlack;
+    lastMove = targetState.lastMove;
+    gameOver = false;
+    selectedSq = null;
+    legalMovesForSelected = [];
+    updateHUD();
+    updateSelectionPill(null);
+  }
+}
+
+function requestHint() {
+  if (gameOver || activeMoveAnim) return;
+  const best = findBestMove(turn, 2);
+  if (best) {
+    hintMove = best;
+    selectedSq = { r: best.fromR, c: best.fromC };
+    legalMovesForSelected = getLegalMovesForSquare(board, best.fromR, best.fromC);
+    playSound('select');
+    updateSelectionPill(board[best.fromR][best.fromC], best.fromR, best.fromC, legalMovesForSelected.length);
+  }
+}
+
+function resetGame() {
+  initBoard();
+  playSound('select');
+}
+
+// One-Click Demo Clash: Executes the highest-value available capture (such as the iconic Opening Cannon Screen Jump Capture 炮二平五 / 炮打中卒 or Horse/Chariot capture!)
+function triggerDemoClash() {
+  if (activeMoveAnim) return;
+  const allMoves = getAllLegalMoves(board, turn);
+  const captureMoves = allMoves.filter(m => m.capture);
+  if (captureMoves.length > 0) {
+    captureMoves.sort((a, b) => PIECE_VALUES[b.capture.type] - PIECE_VALUES[a.capture.type]);
+    executeMove(captureMoves[0]);
+    return;
+  }
+  if (allMoves.length > 0) {
+    executeMove(allMoves[0]);
+  }
+}
+
+function previewPieceAnim(type) {
+  if (activeMoveAnim) return;
+  let r = selectedSq ? selectedSq.r : 7;
+  let c = selectedSq ? selectedSq.c : 1;
+  if (!board[r][c]) {
+    outer: for (let rr = 0; rr < 10; rr++) {
+      for (let cc = 0; cc < 9; cc++) {
+        if (board[rr][cc] && board[rr][cc].color === turn) {
+          r = rr; c = cc; break outer;
+        }
+      }
+    }
+  }
+  const p = board[r][c];
+  if (!p) return;
+  selectedSq = { r, c };
+  legalMovesForSelected = getLegalMovesForSquare(board, r, c);
+  updateSelectionPill(p, r, c, legalMovesForSelected.length);
+
+  const [wx, , wz] = boardToWorld(r, c);
+  document.getElementById('animStateLabel').textContent = type.toUpperCase();
+
+  if (type === 'shatter') {
+    spawnShatterExplosion(wx, wz, p.color, wx, wz + (p.color === 'w' ? 1 : -1));
+  } else if (type === 'attack') {
+    playSound('attack');
+    activeShockwaves.push({
+      x: wx, z: wz + (p.color === 'w' ? -0.7 : 0.7),
+      age: 0, maxAge: 0.7, maxRadius: 1.5,
+      color: [1.0, 0.38, 0.45]
+    });
+  } else if (type === 'move') {
+    playSound('move');
+    activeShockwaves.push({
+      x: wx, z: wz,
+      age: 0, maxAge: 0.5, maxRadius: 1.1,
+      color: [0.92, 0.78, 0.42]
+    });
+  } else {
+    playSound('select');
+  }
+
+  customPreviewAnim = {
+    pieceId: p.id,
+    type,
+    startTime: performance.now() * 0.001,
+    duration: type === 'shatter' ? 1.6 : 1.1
+  };
+}
+
+function executeCommandInput() {
+  const input = document.getElementById('cmdInput');
+  const raw = input.value.trim();
+  if (!raw || activeMoveAnim || gameOver) return;
+
+  const clean = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const files = 'abcdefghi';
+  const allMoves = getAllLegalMoves(board, turn);
+
+  let matched = null;
+  const m = clean.match(/^([a-i])(10|[1-9])([a-i])(10|[1-9])$/);
+  if (m) {
+    const fc = files.indexOf(m[1]);
+    const fr = 10 - parseInt(m[2], 10);
+    const tc = files.indexOf(m[3]);
+    const tr = 10 - parseInt(m[4], 10);
+    matched = allMoves.find(mv => mv.fromR === fr && mv.fromC === fc && mv.toR === tr && mv.toC === tc);
+  }
+
+  if (matched) {
+    input.value = '';
+    executeMove(matched);
+  } else {
+    input.style.borderColor = 'var(--md-sys-color-error)';
+    setTimeout(() => { input.style.borderColor = ''; }, 700);
+  }
+}
+
+/* =========================================================================
+   10. CAMERA ORBIT CONTROLS & 3D RAYCASTING (9x10 Intersection Picking)
+   ========================================================================= */
+const camera = {
+  theta: 0.22,
+  phi: 0.51,
+  radius: 11.4,
+  targetTheta: 0.22,
+  targetPhi: 0.51,
+  targetRadius: 11.4,
+  center: [0, 0.65, -0.25],
+  eye: [0, 6, 9],
+  shake: 0.0
+};
+
+function setCameraPreset(preset) {
+  ['camOrbit', 'camWhite', 'camBlack', 'camTop'].forEach(id => {
+    document.getElementById(id).classList.remove('active');
+  });
+  if (preset === 'orbit') {
+    document.getElementById('camOrbit').classList.add('active');
+    camera.targetTheta = 0.22;
+    camera.targetPhi = 0.51;
+    camera.targetRadius = 11.4;
+  } else if (preset === 'white') {
+    document.getElementById('camWhite').classList.add('active');
+    camera.targetTheta = 0.0;
+    camera.targetPhi = 0.64;
+    camera.targetRadius = 10.6;
+  } else if (preset === 'black') {
+    document.getElementById('camBlack').classList.add('active');
+    camera.targetTheta = Math.PI;
+    camera.targetPhi = 0.64;
+    camera.targetRadius = 10.6;
+  } else if (preset === 'top') {
+    document.getElementById('camTop').classList.add('active');
+    camera.targetTheta = 0.0;
+    camera.targetPhi = 1.48;
+    camera.targetRadius = 12.0;
+  }
+}
+
+let isDragging = false;
+let dragStartX = 0, dragStartY = 0;
+let pointerDownX = 0, pointerDownY = 0;
+let projViewMatrix = Mat4.identity();
+let invProjViewMatrix = Mat4.identity();
+
+canvas.addEventListener('pointerdown', (e) => {
+  isDragging = true;
+  dragStartX = pointerDownX = e.clientX;
+  dragStartY = pointerDownY = e.clientY;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - dragStartX;
+  const dy = e.clientY - dragStartY;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  camera.targetTheta -= dx * 0.0065;
+  camera.targetPhi = Math.max(0.24, Math.min(1.50, camera.targetPhi + dy * 0.0065));
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (!isDragging) return;
+  isDragging = false;
+  const moveDist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+  if (moveDist < 7) {
+    handleBoardClick(e.clientX, e.clientY);
+  }
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  camera.targetRadius = Math.max(6.2, Math.min(19.0, camera.targetRadius + e.deltaY * 0.008));
+}, { passive: false });
+
+function screenToRay(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+  const unproject = (nx, ny, nz) => {
+    const m = invProjViewMatrix;
+    const vx = m[0]*nx + m[4]*ny + m[8]*nz + m[12];
+    const vy = m[1]*nx + m[5]*ny + m[9]*nz + m[13];
+    const vz = m[2]*nx + m[6]*ny + m[10]*nz + m[14];
+    const vw = m[3]*nx + m[7]*ny + m[11]*nz + m[15] || 1;
+    return [vx/vw, vy/vw, vz/vw];
+  };
+
+  const nearPt = unproject(x, y, -1);
+  const farPt = unproject(x, y, 1);
+  const dir = Vec3.norm(Vec3.sub(farPt, nearPt));
+  return { origin: nearPt, dir };
+}
+
+function handleBoardClick(clientX, clientY) {
+  if (activeMoveAnim || gameOver) return;
+  if (gameMode.startsWith('ai') && turn === 'b') return;
+
+  const { origin, dir } = screenToRay(clientX, clientY);
+  if (Math.abs(dir[1]) < 1e-4) return;
+  const tBoard = -origin[1] / dir[1];
+  if (tBoard < 0) return;
+
+  const hitX = origin[0] + dir[0] * tBoard;
+  const hitZ = origin[2] + dir[2] * tBoard;
+  // Convert world coordinates back to nearest 9x10 intersection
+  const c = Math.round(hitX / 0.92 + 4.0);
+  const r = Math.round(hitZ / 0.92 + 4.5);
+
+  if (!inBounds(r, c)) {
+    selectedSq = null;
+    legalMovesForSelected = [];
+    updateSelectionPill(null);
+    return;
+  }
+
+  if (selectedSq) {
+    const move = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
+    if (move) {
+      executeMove(move);
+      return;
+    }
+  }
+
+  const clickedPiece = board[r][c];
+  if (clickedPiece && clickedPiece.color === turn) {
+    selectedSq = { r, c };
+    legalMovesForSelected = getLegalMovesForSquare(board, r, c);
+    playSound('select');
+    updateSelectionPill(clickedPiece, r, c, legalMovesForSelected.length);
+  } else {
+    selectedSq = null;
+    legalMovesForSelected = [];
+    updateSelectionPill(null);
+  }
+}
+
+function updateSelectionPill(piece, r, c, moveCount) {
+  const el = document.getElementById('selectionInfo');
+  if (!piece) {
+    el.innerHTML = `<span>Selected: <strong>None</strong> — Click any Marble or Obsidian Xiangqi piece on the 9×10 grid</span>`;
+    return;
+  }
+  const files = 'ABCDEFGHI';
+  const sqName = `${files[c]}${10 - r}`;
+  const matName = piece.color === 'w' ? 'Han Marble' : 'Chu Obsidian';
+  el.innerHTML = `<span>Selected: <strong>${matName} ${piece.hanzi} • ${PIECE_NAMES[piece.type]} (${sqName})</strong> • ${moveCount} legal ${moveCount === 1 ? 'move' : 'moves'}</span>`;
+}
+
+/* =========================================================================
+   11. REAL-TIME RENDER LOOP (Cathedral, 9x10 Board, Hanzi Seals & Shards)
+   ========================================================================= */
+function bindAndDraw(mesh, modelMat, matType, tint=[1,1,1], selectGlow=0, attackHeat=0, alpha=1, atlasRect=[0,0,1,1]) {
+  gl.uniformMatrix4fv(loc.uModel, false, modelMat);
+  gl.uniform1i(loc.uMaterialType, matType);
+  gl.uniform3fv(loc.uTint, tint);
+  gl.uniform1f(loc.uSelectGlow, selectGlow);
+  gl.uniform1f(loc.uAttackHeat, attackHeat);
+  gl.uniform1f(loc.uAlpha, alpha);
+  gl.uniform4fv(loc.uAtlasRect, atlasRect);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+  gl.vertexAttribPointer(loc.aPosition, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(loc.aPosition);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+  gl.vertexAttribPointer(loc.aNormal, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(loc.aNormal);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uvBuf);
+  gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(loc.aUV);
+
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+  gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+}
+
+let lastFrameTime = performance.now() * 0.001;
+
+function render(nowMs) {
+  const now = nowMs * 0.001;
+  const dt = Math.min(0.05, now - lastFrameTime);
+  lastFrameTime = now;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(window.innerWidth * dpr);
+  const h = Math.floor(window.innerHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(0.04, 0.045, 0.065, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  camera.theta += (camera.targetTheta - camera.theta) * 0.09;
+  camera.phi += (camera.targetPhi - camera.phi) * 0.09;
+  camera.radius += (camera.targetRadius - camera.radius) * 0.09;
+  camera.shake = Math.max(0, camera.shake - dt * 2.8);
+
+  const shakeX = (Math.random() - 0.5) * camera.shake * 0.25;
+  const shakeY = (Math.random() - 0.5) * camera.shake * 0.25;
+
+  camera.eye = [
+    camera.center[0] + camera.radius * Math.cos(camera.phi) * Math.sin(camera.theta) + shakeX,
+    camera.center[1] + camera.radius * Math.sin(camera.phi) + shakeY,
+    camera.center[2] + camera.radius * Math.cos(camera.phi) * Math.cos(camera.theta)
+  ];
+
+  const aspect = canvas.width / Math.max(1, canvas.height);
+  const proj = Mat4.perspective(44 * Math.PI / 180, aspect, 0.2, 60.0);
+  const view = Mat4.lookAt(camera.eye, camera.center, [0, 1, 0]);
+  projViewMatrix = Mat4.multiply(proj, view);
+  invProjViewMatrix = Mat4.invert(projViewMatrix);
+
+  updateCoordLabels(projViewMatrix);
+
+  gl.uniformMatrix4fv(loc.uProjView, false, projViewMatrix);
+  gl.uniform3fv(loc.uCameraPos, camera.eye);
+  gl.uniform1f(loc.uTime, now);
+
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+  gl.uniform1i(loc.uAtlasTex, 0);
+
+  // 1. Draw Gothic Cathedral Architecture & Stained Glass / Braziers
+  bindAndDraw(meshes.cathedral, Mat4.identity(), 4, [1, 1, 1]);
+  bindAndDraw(meshes.roseWindow, Mat4.identity(), 6, [0.95, 0.68, 0.38], 0, 0, 0.92);
+
+  // 2. Draw 9x10 Xiangqi Sanctuary Board Surface, Chu River Channel & Gold Grid Lines
+  bindAndDraw(meshes.boardSurface, Mat4.identity(), 2, [1, 1, 1]);
+  bindAndDraw(meshes.river, Mat4.identity(), 3, [1, 1, 1]);
+  bindAndDraw(meshes.gridLines, Mat4.identity(), 6, [0.85, 0.70, 0.38], 0, 0, 0.88);
+
+  // 3. Update Active Move / Attack Sequence
+  let animProg = 0;
+  if (activeMoveAnim) {
+    animProg = (now - activeMoveAnim.startTime) / activeMoveAnim.duration;
+    if (activeMoveAnim.isAttack && animProg >= 0.58 && !activeMoveAnim.shatterTriggered) {
+      activeMoveAnim.shatterTriggered = true;
+      camera.shake = 1.0;
+      const [vx, , vz] = boardToWorld(activeMoveAnim.capturedR, activeMoveAnim.capturedC);
+      const [ax, , az] = boardToWorld(activeMoveAnim.fromR, activeMoveAnim.fromC);
+      spawnShatterExplosion(vx, vz, activeMoveAnim.capturedPiece.color, ax, az);
+    }
+    if (animProg >= 1.0) {
+      const finished = activeMoveAnim;
+      activeMoveAnim = null;
+      finalizeAnimatedMove(finished);
+    }
+  }
+
+  if (customPreviewAnim && (now - customPreviewAnim.startTime) > customPreviewAnim.duration) {
+    customPreviewAnim = null;
+    document.getElementById('animStateLabel').textContent = 'Idle';
+  }
+
+  // Helper to draw a complete Xiangqi Piece (Pedestal + Articulated Figure + Glowing Hanzi Medallion Crest)
+  const drawXiangqiPiece = (p, posX, posY, posZ, facingYaw, bodyPitch, bodyRoll, bodyLift, scaleFactor, selectGlow, attackHeat) => {
+    const matType = p.color === 'w' ? 0 : 1;
+    const baseMat = Mat4.compose([posX, posY, posZ], facingYaw, 0, 0, [scaleFactor, scaleFactor, scaleFactor]);
+    bindAndDraw(meshes.pieceBase, baseMat, matType, [1,1,1], selectGlow, attackHeat, 1.0);
+
+    const upperMat = Mat4.compose(
+      [posX, posY + bodyLift * scaleFactor, posZ],
+      facingYaw, bodyPitch, bodyRoll,
+      [scaleFactor, scaleFactor, scaleFactor]
+    );
+    bindAndDraw(meshes[p.type], upperMat, matType, [1,1,1], selectGlow, attackHeat, 1.0);
+
+    // Draw Unobstructed Imperial Hanzi Medallion Crest tilted toward the active camera
+    const camYaw = Math.atan2(camera.eye[0] - posX, camera.eye[2] - posZ);
+    const camPitch = -Math.atan2(camera.eye[1] - (posY + 0.4), Math.hypot(camera.eye[0] - posX, camera.eye[2] - posZ));
+    const dirX = Math.sin(camYaw) * 0.29 * scaleFactor;
+    const dirZ = Math.cos(camYaw) * 0.29 * scaleFactor;
+    const sealMat = Mat4.compose(
+      [posX + dirX, posY + (0.36 + bodyLift * 0.5) * scaleFactor, posZ + dirZ],
+      camYaw, camPitch, 0,
+      [scaleFactor, scaleFactor, scaleFactor]
+    );
+    bindAndDraw(meshes.seal, sealMat, 7, [1,1,1], selectGlow, attackHeat, 0.96, getAtlasRect(p.color, p.type));
+  };
+
+  // 4. Draw All 32 Articulated Marble & Obsidian Xiangqi Pieces
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+
+      if (activeMoveAnim) {
+        if (r === activeMoveAnim.fromR && c === activeMoveAnim.fromC) continue;
+        if (activeMoveAnim.isAttack && r === activeMoveAnim.capturedR && c === activeMoveAnim.capturedC && activeMoveAnim.shatterTriggered) {
+          continue;
+        }
+      }
+
+      const [wx, , wz] = boardToWorld(r, c);
+      const isSelected = selectedSq && selectedSq.r === r && selectedSq.c === c;
+      const facingYaw = p.color === 'w' ? Math.PI : 0.0;
+
+      const idleWave = Math.sin(now * 2.4 + p.phase);
+      let posY = isSelected ? 0.16 + 0.05 * Math.sin(now * 4.5) : 0.015 * (0.5 + 0.5 * idleWave);
+      let posX = wx, posZ = wz;
+      let bodyPitch = 0.035 * Math.sin(now * 1.8 + p.phase);
+      let bodyRoll = 0.02 * Math.cos(now * 1.5 + p.phase);
+      let bodyLift = 0.02 * idleWave;
+      let selectGlow = isSelected ? 1.0 : 0.0;
+      let attackHeat = 0.0;
+      let scaleFactor = 1.0;
+
+      if (activeMoveAnim && activeMoveAnim.isAttack && r === activeMoveAnim.capturedR && c === activeMoveAnim.capturedC) {
+        posX += (Math.random() - 0.5) * 0.04;
+        posZ += (Math.random() - 0.5) * 0.04;
+        attackHeat = Math.min(1.0, animProg * 1.8);
+      }
+
+      if (customPreviewAnim && customPreviewAnim.pieceId === p.id) {
+        const pt = (now - customPreviewAnim.startTime) / customPreviewAnim.duration;
+        if (customPreviewAnim.type === 'idle') {
+          posY = 0.22 * Math.sin(pt * Math.PI * 2);
+          selectGlow = 1.0;
+        } else if (customPreviewAnim.type === 'move') {
+          const hop = Math.sin(pt * Math.PI);
+          posY = hop * 0.55;
+          posZ += (p.color === 'w' ? -1 : 1) * Math.sin(pt * Math.PI) * 0.65;
+          bodyPitch = 0.35 * Math.sin(pt * Math.PI * 2);
+        } else if (customPreviewAnim.type === 'attack') {
+          const strike = Math.sin(pt * Math.PI);
+          posY = strike * 0.45;
+          bodyPitch = pt < 0.45 ? -0.45 * (pt / 0.45) : 0.65 * Math.sin((pt - 0.45) / 0.55 * Math.PI);
+          bodyLift = 0.18 * strike;
+          attackHeat = strike;
+        } else if (customPreviewAnim.type === 'shatter') {
+          if (pt < 0.65) continue;
+          scaleFactor = (pt - 0.65) / 0.35;
+          attackHeat = 1.0 - scaleFactor;
+        }
+      }
+
+      drawXiangqiPiece(p, posX, posY, posZ, facingYaw, bodyPitch, bodyRoll, bodyLift, scaleFactor, selectGlow, attackHeat);
+    }
+  }
+
+  // 5. Render Active Moving / Attacking Piece (including high-arc Cannon screen jump!)
+  if (activeMoveAnim) {
+    const p = activeMoveAnim.piece;
+    const [fx, , fz] = boardToWorld(activeMoveAnim.fromR, activeMoveAnim.fromC);
+    const [tx, , tz] = boardToWorld(activeMoveAnim.toR, activeMoveAnim.toC);
+    const moveYaw = Math.atan2(tx - fx, tz - fz);
+
+    let curX = fx, curY = 0, curZ = fz;
+    let pitch = 0, lift = 0, heat = 0;
+
+    if (!activeMoveAnim.isAttack) {
+      const s = animProg * animProg * (3 - 2 * animProg);
+      curX = fx + (tx - fx) * s;
+      curZ = fz + (tz - fz) * s;
+      const peak = (p.type === 'n' || p.type === 'b') ? 0.92 : 0.30;
+      curY = Math.sin(s * Math.PI) * peak;
+      pitch = Math.sin(s * Math.PI * 2) * 0.22;
+      lift = Math.sin(s * Math.PI) * 0.08;
+    } else if (activeMoveAnim.cannonJump) {
+      // Cannon Artillery Screen-Jump Vault & Bombardment!
+      const s = animProg * animProg * (3 - 2 * animProg);
+      curX = fx + (tx - fx) * s;
+      curZ = fz + (tz - fz) * s;
+      curY = Math.sin(s * Math.PI) * 1.45;
+      pitch = -0.45 * Math.cos(s * Math.PI);
+      lift = 0.18 * Math.sin(s * Math.PI);
+      heat = Math.sin(s * Math.PI);
+    } else {
+      if (animProg < 0.42) {
+        const u = animProg / 0.42;
+        const s = u * u * (3 - 2 * u);
+        curX = fx + (tx - fx) * 0.72 * s;
+        curZ = fz + (tz - fz) * 0.72 * s;
+        curY = Math.sin(u * Math.PI) * 0.25;
+        pitch = 0.22 * u;
+        heat = u * 0.6;
+      } else if (animProg < 0.58) {
+        const u = (animProg - 0.42) / 0.16;
+        curX = fx + (tx - fx) * (0.72 + 0.18 * u);
+        curZ = fz + (tz - fz) * (0.72 + 0.18 * u);
+        curY = 0.38 * Math.sin(u * Math.PI);
+        pitch = u < 0.5 ? -0.48 * (u * 2) : 0.75 * ((u - 0.5) * 2);
+        lift = 0.22;
+        heat = 1.0;
+      } else {
+        const u = (animProg - 0.58) / 0.42;
+        const s = 1 - Math.pow(1 - u, 2);
+        curX = fx + (tx - fx) * (0.90 + 0.10 * s);
+        curZ = fz + (tz - fz) * (0.90 + 0.10 * s);
+        curY = 0;
+        pitch = 0.45 * (1 - s);
+        heat = 1.0 - s;
+      }
+    }
+
+    drawXiangqiPiece(p, curX, curY, curZ, moveYaw, pitch, 0, lift, 1.0, 1.0, heat);
+  }
+
+  // 6. Update & Render 3D Voronoi Shatter Shards
+  for (let i = activeShards.length - 1; i >= 0; i--) {
+    const sh = activeShards[i];
+    sh.age += dt;
+    if (sh.age >= sh.maxAge) {
+      activeShards.splice(i, 1);
+      continue;
+    }
+
+    sh.vy -= 12.5 * dt;
+    sh.x += sh.vx * dt;
+    sh.y += sh.vy * dt;
+    sh.z += sh.vz * dt;
+    sh.rx += sh.vrx * dt;
+    sh.ry += sh.vry * dt;
+    sh.rz += sh.vrz * dt;
+
+    const floorY = (Math.abs(sh.x) < 4.2 && Math.abs(sh.z) < 4.6) ? 0.04 : -0.95;
+    if (sh.y < floorY) {
+      sh.y = floorY;
+      sh.vy = -sh.vy * 0.42;
+      sh.vx *= 0.72;
+      sh.vz *= 0.72;
+      sh.vrx *= 0.65;
+      sh.vry *= 0.65;
+      sh.vrz *= 0.65;
+    }
+
+    const fade = 1.0 - Math.pow(sh.age / sh.maxAge, 2.2);
+    const sScale = [sh.scale[0] * fade, sh.scale[1] * fade, sh.scale[2] * fade];
+    const shMat = Mat4.compose([sh.x, sh.y, sh.z], sh.ry, sh.rx, sh.rz, sScale);
+    const matType = sh.color === 'w' ? 0 : 1;
+    const emberGlow = Math.max(0, 1.0 - sh.age * 1.1);
+    bindAndDraw(meshes.shard, shMat, matType, [1,1,1], 0.3, emberGlow, fade);
+  }
+
+  // 7. Render Translucent Legal Intersection Rings, Last Move Highlights, Shockwaves & Embers
+  gl.depthMask(false);
+
+  if (lastMove) {
+    for (const [lr, lc] of [[lastMove.fromR, lastMove.fromC], [lastMove.toR, lastMove.toC]]) {
+      const [lx, , lz] = boardToWorld(lr, lc);
+      const lmMat = Mat4.compose([lx, 0.012, lz], 0, 0, 0, [0.95, 1, 0.95]);
+      bindAndDraw(meshes.disc, lmMat, 5, [0.75, 0.58, 1.0], 0, 0, 0.45);
+    }
+  }
+
+  for (const m of legalMovesForSelected) {
+    const [mx, , mz] = boardToWorld(m.toR, m.toC);
+    const isCap = !!m.capture;
+    const pulse = 1.0 + 0.08 * Math.sin(now * 5.0);
+    const ringMat = Mat4.compose([mx, 0.015, mz], now * 0.8, 0, 0, [pulse, 1, pulse]);
+    const ringColor = isCap ? [1.0, 0.36, 0.44] : [0.42, 0.86, 0.62];
+    bindAndDraw(meshes.disc, ringMat, 5, ringColor, 0, 0, 0.88);
+  }
+
+  for (let i = activeShockwaves.length - 1; i >= 0; i--) {
+    const sw = activeShockwaves[i];
+    sw.age += dt;
+    if (sw.age >= sw.maxAge) {
+      activeShockwaves.splice(i, 1);
+      continue;
+    }
+    const p = sw.age / sw.maxAge;
+    const rad = 0.3 + sw.maxRadius * (1 - Math.pow(1 - p, 2));
+    const swMat = Mat4.compose([sw.x, 0.02, sw.z], 0, 0, 0, [rad, 1, rad]);
+    bindAndDraw(meshes.disc, swMat, 5, sw.color, 0, 0, (1 - p) * 0.85);
+  }
+
+  for (const em of floatingEmbers) {
+    em.y += em.vy * dt;
+    if (em.y > 7.5) em.y = 0.1;
+    const ex = em.x + Math.sin(now * 1.2 + em.phase) * 0.25;
+    const ez = em.z + Math.cos(now * 1.1 + em.phase) * 0.25;
+    const emMat = Mat4.compose([ex, em.y, ez], now, now, 0, [0.16, 0.16, 0.16]);
+    bindAndDraw(meshes.shard, emMat, 6, em.color, 0, 0, 0.55);
+  }
+
+  gl.depthMask(true);
+  requestAnimationFrame(render);
+}
+
+initBoard();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
