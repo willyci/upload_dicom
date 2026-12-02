@@ -13,6 +13,8 @@ import { readOwner, writeOwner, expiresIn } from '../utils/ownership.js';
 import { processDirectory } from '../services/processor.js';
 import { removePathBeforeUploads } from '../utils/paths.js';
 import { findDicomFiles, isDicomFile } from '../utils/dicomFiles.js';
+import { isVolumeFile, findVolumeFile } from '../utils/volumeReaders.js';
+import { processVolumeFile } from '../services/volumeUpload.js';
 import { getProcessingStatus } from '../utils/progress.js';
 
 const upload = multer({
@@ -59,9 +61,11 @@ export async function buildUploadsIndex() {
                 jsonFiles.push(...nestedFiles);
             } else if (item.name === 'dicom_info.json') {
                 const mprInfoPath = path.join(path.dirname(fullPath), 'mpr', 'mpr_info.json');
+                const volumeSrcPath = path.join(path.dirname(fullPath), 'volume_source.json');
                 jsonFiles.push({
                     jsonPath: fullPath,
-                    mprInfoPath: fs.existsSync(mprInfoPath) ? mprInfoPath : null
+                    mprInfoPath: fs.existsSync(mprInfoPath) ? mprInfoPath : null,
+                    volumeSrcPath: fs.existsSync(volumeSrcPath) ? volumeSrcPath : null
                 });
             }
         }
@@ -98,6 +102,18 @@ export async function buildUploadsIndex() {
             stlPath: sibling('model.stl'),
             vtkLegacyPath: sibling('volume.vtk'),
             mprPath: filePath.mprInfoPath ? removePathBeforeUploads(filePath.mprInfoPath.replace(/\\/g, '/')) : null,
+
+            // Uploads that arrived as a finished volume have no slices behind them, so there is
+            // nothing for the file browser to show. The format the user actually uploaded is worth
+            // keeping visible too - every sibling file beside it is a conversion of it.
+            ...(filePath.volumeSrcPath ? (() => {
+                try {
+                    const src = JSON.parse(fs.readFileSync(filePath.volumeSrcPath, 'utf8'));
+                    return { hasSlices: false, sourceFormat: src.sourceFormat || 'volume' };
+                } catch {
+                    return { hasSlices: false, sourceFormat: 'volume' };
+                }
+            })() : { hasSlices: true, sourceFormat: 'dicom' }),
 
             // Who owns it, and how long an anonymous upload has left. The page draws its delete
             // buttons from these; the delete route checks the same tag again for itself, because
@@ -307,8 +323,15 @@ router.post('/upload', handleUpload, async (req, res, next) => {
                 // Remove from temp cleanup list since it was moved
                 const idx = tempFiles.indexOf(file.path);
                 if (idx !== -1) tempFiles.splice(idx, 1);
+            } else if (isVolumeFile(file.originalname)) {
+                // A finished volume - NIfTI, NRRD, VTI or legacy VTK - rather than a series to
+                // build one from. Kept under its own name so the reader can tell the format.
+                const destPath = path.join(extractPath, file.originalname);
+                await fs.promises.rename(file.path, destPath);
+                const volIdx = tempFiles.indexOf(file.path);
+                if (volIdx !== -1) tempFiles.splice(volIdx, 1);
             } else {
-                // Skip non-ZIP, non-DICOM files
+                // Skip non-ZIP, non-DICOM, non-volume files
                 skipped.push(file.originalname);
             }
         }
@@ -316,21 +339,33 @@ router.post('/upload', handleUpload, async (req, res, next) => {
         // Recursively find every DICOM file, extensionless ones included
         const dcmFiles = await findDicomFiles(extractPath);
 
-        if (dcmFiles.length === 0) {
+        // A volume file is only looked for when there is no series: a folder holding both is a DICOM
+        // study someone happened to leave a conversion in, and the series is the better source.
+        const volumeFile = dcmFiles.length === 0 ? findVolumeFile(extractPath) : null;
+
+        if (dcmFiles.length === 0 && !volumeFile) {
             await fs.promises.rm(extractPath, { recursive: true, force: true });
             // Clean up temp files
             for (const tmp of tempFiles) {
                 try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
             }
             const msg = skipped.length > 0
-                ? `No DICOM files found. Skipped non-DICOM files: ${skipped.join(', ')}`
-                : 'No DICOM files found in the uploaded files';
+                ? `No DICOM or volume files found. Skipped: ${skipped.join(', ')}`
+                : 'No DICOM series and no volume file (.nii, .nii.gz, .nrrd, .vti, .vtk) in the upload';
             return res.status(400).json({ success: false, message: msg });
         }
 
-        // Process extracted files
-        const { processedFiles, errors, warnings, summary, aiAnalysis } =
-            await processDirectory(extractPath + '/');
+        let processedFiles, errors, warnings, summary, aiAnalysis;
+
+        if (volumeFile) {
+            // Already a volume: no slices to parse, no DICOM headers to read, so the per-slice JPEG
+            // and MPR stages have nothing to work from and are skipped.
+            ({ processedFiles, errors, warnings, summary, aiAnalysis } =
+                await processVolumeFile(volumeFile, extractPath + '/'));
+        } else {
+            ({ processedFiles, errors, warnings, summary, aiAnalysis } =
+                await processDirectory(extractPath + '/'));
+        }
 
         // Create JSON file — include AI analysis at top level
         const jsonOutput = { files: processedFiles };

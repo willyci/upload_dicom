@@ -192,6 +192,10 @@ export async function processDirectory(dirPath) {
             let dicomData = DicomMessage.readFile(rawBuffer.buffer);
             let dcmjsDataset = DicomMetaDictionary.naturalizeDataset(dicomData.dict);
 
+            // The naturalized dataset has no file meta group, and PixelData cannot be read without
+            // knowing how it is encoded, so the transfer syntax rides along with it.
+            dcmjsDataset._transferSyntaxUID = dicomData.meta?.['00020010']?.Value?.[0] ?? null;
+
             const result = await processFileForJpg(filePath, rawBuffer, dcmjsDataset, errors);
             if (result) {
                 jpgResults.set(filePath, result);

@@ -44,20 +44,26 @@
                 <button onclick="logout()" class="action-btn">🔑 Admin · Sign out</button>
             </p>
             <p style="font-size: 1.125rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto;">
-                Upload your DICOM files and automatically generate JPG previews, MPR views, and 3D volumetric data for
-                visualization, vti, vtk, stl, nifti, nrrd files, webvr support for Quest and Vision Pro, etc.
+                Upload a DICOM series or a volume file and automatically generate JPG previews, MPR views, and 3D
+                volumetric data for visualization, vti, vtk, stl, nifti, nrrd files, webvr support for Quest and
+                Vision Pro, etc.
             </p>
         </section>
 
         <!-- Upload Section -->
         <section class="card mb-xl fade-in">
-            <h2 class="card-title">📤 Upload DICOM Files</h2>
+            <h2 class="card-title">📤 Upload a Scan</h2>
             <form id="uploadForm" enctype="multipart/form-data">
                 <div class="upload-zone" id="uploadZone">
                     <div class="upload-icon">📁</div>
                     <h3>Drop files here</h3>
+                    <p style="color: var(--text-muted); margin-bottom: var(--spacing-sm);">
+                        <strong>DICOM series</strong> — a folder, loose files or a ZIP, with or without a .dcm extension
+                    </p>
                     <p style="color: var(--text-muted); margin-bottom: var(--spacing-lg);">
-                        ZIP archives, or DICOM files with or without a .dcm extension
+                        <strong>Or a volume file</strong> — .nii, .nii.gz, .nrrd, .vti or .vtk.
+                        The other formats are generated from it, so the 3D and VR viewers all work;
+                        slice browsing and MPR need a DICOM series.
                     </p>
                     <input type="file" id="fileInput" name="files" multiple style="display: none;">
                     <input type="file" id="folderInput" name="files" webkitdirectory style="display: none;">
@@ -159,9 +165,15 @@
         // real type suffix without reading anything, and otherwise look for the Part-10 'DICM'
         // magic at byte 128. The server checks again authoritatively; this only avoids uploading
         // the obvious junk that comes with a whole-folder selection.
+        // Mirrors SUPPORTED_EXTENSIONS in src/utils/volumeReaders.js. A finished volume is a
+        // legitimate upload in its own right, and every one of these carries a real type suffix,
+        // so without this they would all be thrown away by the suffix rule below.
+        const VOLUME_EXTENSIONS = ['.nii.gz', '.nii', '.nrrd', '.vti', '.vtk'];
+
         async function looksLikeDicom(file) {
             const name = file.name.toLowerCase();
             if (name.endsWith('.zip') || name.endsWith('.dcm') || name.endsWith('.dicom')) return true;
+            if (VOLUME_EXTENSIONS.some(ext => name.endsWith(ext))) return true;
             if (name === 'dicomdir') return false;
             if (TYPE_SUFFIX.test(name)) return false;
 
@@ -188,7 +200,8 @@
             const skippedCount = { count: files.length - validFiles.length };
 
             if (validFiles.length === 0) {
-                alert('No DICOM or .zip files found in the selection');
+                alert('Nothing to upload. Select a DICOM series (a folder, loose files or a ZIP), '
+                    + 'or a single volume file: .nii, .nii.gz, .nrrd, .vti or .vtk');
                 return;
             }
 
@@ -240,7 +253,7 @@
                         progressBar.style.width = `${percent}%`;
 
                         if (percent === 100 && !statusInterval) {
-                            uploadStatus.textContent = 'Processing DICOM files...';
+                            uploadStatus.textContent = 'Processing upload...';
                             startStatusPolling();
                         }
                     }
@@ -504,7 +517,7 @@
                     uploadsGrid.innerHTML = `
                         <div class="text-center" style="grid-column: 1 / -1; padding: var(--spacing-2xl);">
                             <div style="font-size: 4rem; opacity: 0.3; margin-bottom: var(--spacing-md);">📂</div>
-<p style="color: var(--text-muted);">No uploads yet. Upload your first DICOM files to get started!</p>
+<p style="color: var(--text-muted);">No uploads yet. Upload a DICOM series or a volume file to get started!</p>
                         </div>
                     `;
                     return;
@@ -542,8 +555,9 @@
                                     <a href="/volume-viewer.html?file=${encodeURIComponent(folder.vtkLegacyPath)}" target="_blank" class="action-btn">🥽 VTK</a>
                                     ${folder.mprPath ? `<a href="/mpr-viewer.html?info=${encodeURIComponent(folder.mprPath)}" target="_blank" class="action-btn">🔬 MPR</a>
                                     <a href="/mpr-browser.html?info=${encodeURIComponent(folder.mprPath)}" target="_blank" class="action-btn">🖼 MPR Browse</a>` : ''}
-                                    <a href="/slice-vr-viewer.html?folder=/uploads/${encodeURIComponent(dirName)}" target="_blank" class="action-btn">🥽 Slice VR</a>
-                                    <a href="/folder-viewer.html?path=${encodeURIComponent(folder.path)}" target="_blank" class="action-btn">📁 Browse</a>
+                                    ${folder.hasSlices === false ? '' : `<a href="/slice-vr-viewer.html?folder=/uploads/${encodeURIComponent(dirName)}" target="_blank" class="action-btn">🥽 Slice VR</a>
+                                    <a href="/folder-viewer.html?path=${encodeURIComponent(folder.path)}" target="_blank" class="action-btn">📁 Browse</a>`}
+                                    ${folder.hasSlices === false ? `<span class="action-btn" style="cursor: default; opacity: 0.7;" title="Uploaded as a finished volume, so there are no DICOM slices to browse or stack">${(folder.sourceFormat || 'volume').replace(/^\./, '').toUpperCase()} upload</span>` : ''}
                                     ${canDelete(folder) ? `<button onclick="showDeleteModal('${folder.path}')" class="action-btn" style="border-color: var(--error); color: var(--error);">🗑 Delete</button>` : ''}
                                     ${ownerLabel(folder) ? `<span style="align-self: center; font-size: 0.85em; color: var(--text-secondary);" title="${ownerTitle(folder)}">${ownerLabel(folder)}</span>` : ''}
                                 </div>

@@ -275,6 +275,10 @@ export async function buildVolumeData(dicomFiles, onSliceParsed) {
             let dicomData = DicomMessage.readFile(dicomFileBuffer.buffer);
             let dataset = DicomMetaDictionary.naturalizeDataset(dicomData.dict);
 
+            // The naturalized dataset has no file meta group, and PixelData cannot be read without
+            // knowing how it is encoded, so the transfer syntax rides along with it.
+            dataset._transferSyntaxUID = dicomData.meta?.['00020010']?.Value?.[0] ?? null;
+
             let pixelData;
             try {
                 pixelData = extractPixelData(dataset);

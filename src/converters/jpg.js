@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { createCanvas } from 'canvas';
 import { DicomMetaDictionary, DicomMessage } from '../utils/dicomHelpers.js';
+import { extractPixelData } from '../utils/pixelData.js';
 
 export async function convertToJpgFromDataset(dataset, outputPath) {
     return _convertDatasetToJpg(dataset, outputPath);
@@ -10,26 +11,14 @@ export async function convertToJpg(inputPath, outputPath) {
     const dicomFileBuffer = fs.readFileSync(inputPath);
     const dicomData = DicomMessage.readFile(dicomFileBuffer.buffer);
     const dataset = DicomMetaDictionary.naturalizeDataset(dicomData.dict);
+
+    // The naturalized dataset drops the file meta group, and PixelData cannot be read without
+    // knowing how it is encoded, so the transfer syntax rides along with it.
+    dataset._transferSyntaxUID = dicomData.meta?.['00020010']?.Value?.[0] ?? null;
     return _convertDatasetToJpg(dataset, outputPath);
 }
 
 function _convertDatasetToJpg(dataset, outputPath) {
-
-    let rawPixelData;
-    if (!dataset.PixelData) {
-        throw new Error("No pixel data found in DICOM file");
-    }
-
-    if (dataset.PixelData.buffer) {
-        rawPixelData = dataset.PixelData;
-    } else if (typeof dataset.PixelData === 'object' && dataset.PixelData[0] && dataset.PixelData[0].buffer) {
-        rawPixelData = dataset.PixelData[0];
-    } else if (typeof dataset.PixelData === 'string') {
-        const buffer = Buffer.from(dataset.PixelData, 'base64');
-        rawPixelData = new Uint8Array(buffer);
-    } else {
-        rawPixelData = dataset.PixelData.byteArray || dataset.PixelData;
-    }
 
     const width = dataset.Columns;
     const height = dataset.Rows;
@@ -45,17 +34,10 @@ function _convertDatasetToJpg(dataset, outputPath) {
     const rescaleSlope = dataset.RescaleSlope || 1;
     const rescaleIntercept = dataset.RescaleIntercept || 0;
 
-    let pixelData;
-    if (Array.isArray(rawPixelData) && rawPixelData[0] instanceof ArrayBuffer) {
-        rawPixelData = rawPixelData[0];
-    }
-    if (bitsAllocated <= 8) {
-        pixelData = new Uint8Array(rawPixelData);
-    } else if (pixelRepresentation === 0) {
-        pixelData = new Uint16Array(rawPixelData);
-    } else {
-        pixelData = new Int16Array(rawPixelData);
-    }
+    // Shared with the volume builder. This file had its own copy of the same logic and the same
+    // blind spot, so a compressed slice would have kept being drawn as a picture of its own
+    // compressed bytes even after the volume path learnt to decode it.
+    const pixelData = extractPixelData(dataset);
 
     let windowCenter = dataset.WindowCenter;
     let windowWidth = dataset.WindowWidth;
