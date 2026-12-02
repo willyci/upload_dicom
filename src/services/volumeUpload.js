@@ -5,7 +5,6 @@ import { convertToVti } from '../converters/vti.js';
 import { convertToNrrd } from '../converters/nrrd.js';
 import { convertToNifti } from '../converters/nifti.js';
 import { convertToStl } from '../converters/stl.js';
-import { convertToVtk } from '../converters/vtk.js';
 import { convertToSegments } from '../converters/segments.js';
 import { readVolumeFile } from '../utils/volumeReaders.js';
 import { setProcessingStatus } from '../utils/progress.js';
@@ -107,8 +106,8 @@ export async function processVolumeFile(volumePath, outputDir) {
         const nrrdPath = path.join(outputDir, 'volume.nrrd');
         await run('nrrd', nrrdPath, () => convertToNrrd(volume, nrrdPath));
 
-        const vtkPath = path.join(outputDir, 'volume.vtk');
-        await run('vtk', vtkPath, () => convertToVtk(volume, vtkPath));
+        // No legacy VTK: see the note in processor.js. It is an uncompressed third copy of voxels
+        // that already exist here as NIfTI, NRRD and VTI, and nothing reads it.
 
         const stlPath = path.join(outputDir, 'model.stl');
         await run('stl', stlPath, () => convertToStl(volume, stlPath));

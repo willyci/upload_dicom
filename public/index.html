@@ -456,7 +456,7 @@
                         <a href="/volume-viewer.html?file=${encodeURIComponent(result.niftiPaths[0])}" target="_blank" class="btn btn-secondary">🥽 NIfTI</a>
                         <a href="/stl-viewer.html?file=${encodeURIComponent(result.stlPaths[0])}" target="_blank" class="btn btn-secondary">🦴 STL</a>
                         <a href="/vr-viewer.html?file=${encodeURIComponent(result.stlPaths[0])}" target="_blank" class="btn btn-secondary">🥽 VR</a>
-                        <a href="/volume-viewer.html?file=${encodeURIComponent(result.vtkLegacyPaths[0])}" target="_blank" class="btn btn-secondary">🥽 VTK</a>
+                        ${result.vtkLegacyPaths && result.vtkLegacyPaths[0] ? `<a href="/volume-viewer.html?file=${encodeURIComponent(result.vtkLegacyPaths[0])}" target="_blank" class="btn btn-secondary">🥽 VTK</a>` : ''}
                         ${result.mprPaths && result.mprPaths[0] ? `<a href="/mpr-viewer.html?info=${encodeURIComponent(result.mprPaths[0])}" target="_blank" class="btn btn-secondary">🔬 MPR Viewer</a>
                         <a href="/mpr-browser.html?info=${encodeURIComponent(result.mprPaths[0])}" target="_blank" class="btn btn-secondary">🖼 MPR Browser</a>` : ''}
                         <a href="/slice-vr-viewer.html?folder=/uploads/${encodeURIComponent(result.folder)}" target="_blank" class="btn btn-secondary">Slice VR</a>
@@ -552,7 +552,7 @@
                                     <a href="/volume-viewer.html?file=${encodeURIComponent(folder.niftiPath)}" target="_blank" class="action-btn">🥽 NIfTI</a>
                                     <a href="/stl-viewer.html?file=${encodeURIComponent(folder.stlPath)}" target="_blank" class="action-btn">🦴 STL</a>
                                     <a href="/vr-viewer.html?file=${encodeURIComponent(folder.stlPath)}" target="_blank" class="action-btn">🥽 VR</a>
-                                    <a href="/volume-viewer.html?file=${encodeURIComponent(folder.vtkLegacyPath)}" target="_blank" class="action-btn">🥽 VTK</a>
+                                    ${folder.vtkLegacyPath ? `<a href="/volume-viewer.html?file=${encodeURIComponent(folder.vtkLegacyPath)}" target="_blank" class="action-btn">🥽 VTK</a>` : ''}
                                     ${folder.mprPath ? `<a href="/mpr-viewer.html?info=${encodeURIComponent(folder.mprPath)}" target="_blank" class="action-btn">🔬 MPR</a>
                                     <a href="/mpr-browser.html?info=${encodeURIComponent(folder.mprPath)}" target="_blank" class="action-btn">🖼 MPR Browse</a>` : ''}
                                     ${folder.hasSlices === false ? '' : `<a href="/slice-vr-viewer.html?folder=/uploads/${encodeURIComponent(dirName)}" target="_blank" class="action-btn">🥽 Slice VR</a>

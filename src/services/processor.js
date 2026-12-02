@@ -5,7 +5,6 @@ import { convertToVti } from '../converters/vti.js';
 import { convertToNrrd } from '../converters/nrrd.js';
 import { convertToNifti } from '../converters/nifti.js';
 import { convertToStl } from '../converters/stl.js';
-import { convertToVtk } from '../converters/vtk.js';
 import { convertToMpr } from '../converters/mpr.js';
 import { convertToSegments } from '../converters/segments.js';
 import { showDicomInfo } from '../utils/dicomInfo.js';
@@ -225,8 +224,7 @@ export async function processDirectory(dirPath) {
     // viewer to inflate it. The Unity reader sniffs the magic bytes and does not care either way.
     const niftiPath = path.join(dirPath, 'volume.nii.gz');
     const stlPath = path.join(dirPath, 'model.stl');
-    const vtkLegacyPath = path.join(dirPath, 'volume.vtk');
-    let vtiResult = null, nrrdResult = null, niftiResult = null, stlResult = null, vtkResult = null, mprResult = null;
+    let vtiResult = null, nrrdResult = null, niftiResult = null, stlResult = null, mprResult = null;
     let segResult = null;
 
     if (volume) {
@@ -271,8 +269,11 @@ export async function processDirectory(dirPath) {
             setProcessingStatus('Creating STL model...');
             stlResult = await runConverter('stl', stlPath, () => convertToStl(volume, stlPath));
 
-            setProcessingStatus('Creating VTK file...');
-            vtkResult = await runConverter('vtk', vtkLegacyPath, () => convertToVtk(volume, vtkLegacyPath));
+            // Legacy VTK is deliberately not written. It is the same voxels as the NIfTI, NRRD and
+            // VTI beside it, but stored uncompressed, so it cost more disk than the other three put
+            // together - about a fifth of the whole upload volume - while no viewer and not the
+            // headset ever needed it. Anything that genuinely wants one can be regenerated from
+            // the originals with convertToVtk, which is still here.
 
             setProcessingStatus('Creating MPR slices...');
             const mprDir = path.join(dirPath, 'mpr');
@@ -315,7 +316,8 @@ export async function processDirectory(dirPath) {
                 nrrdPath: nrrdResult ? removePathBeforeUploads(nrrdPath) : null,
                 niftiPath: niftiResult ? removePathBeforeUploads(niftiPath) : null,
                 stlPath: stlResult ? removePathBeforeUploads(stlPath) : null,
-                vtkLegacyPath: vtkResult ? removePathBeforeUploads(vtkLegacyPath) : null,
+                // Kept in the shape for older clients that read it; no VTK is written any more.
+                vtkLegacyPath: null,
                 mprPath: mprResult ? removePathBeforeUploads(path.join(mprResult, 'mpr_info.json')) : null,
                 dicomInfo: result.dicomInfo
             });
@@ -340,7 +342,6 @@ export async function processDirectory(dirPath) {
         nrrd: !!nrrdResult,
         nifti: !!niftiResult,
         stl: !!stlResult,
-        vtk: !!vtkResult,
         mpr: !!mprResult,
     };
 

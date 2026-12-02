@@ -127,9 +127,14 @@ console.log(`new: ${newDir}`);
 const outputs = {
     nifti: readNifti(pick(newDir, 'volume.nii.gz', 'volume.nii')),
     nrrd: readNrrd(path.join(newDir, 'volume.nrrd')),
-    vtk: readVtk(path.join(newDir, 'volume.vtk')),
     vti: readVti(path.join(newDir, 'volume.vti')),
 };
+
+// The pipeline stopped writing legacy VTK - it was an uncompressed duplicate of these - but older
+// datasets still have one, and it is worth checking when it is there rather than demanding it.
+const vtkPath = path.join(newDir, 'volume.vtk');
+if (fs.existsSync(vtkPath)) outputs.vtk = readVtk(vtkPath);
+else console.log('  (no volume.vtk - not written any more, skipping that comparison)');
 
 console.log('\nagainst the float32 baseline:');
 for (const [name, data] of Object.entries(outputs))
